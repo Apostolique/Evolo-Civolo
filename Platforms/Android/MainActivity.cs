@@ -20,9 +20,14 @@ namespace GameProject {
         protected override void OnCreate(Bundle bundle) {
             base.OnCreate(bundle);
 
-            var game = new GameRoot();
-            SetContentView((View)game.Services.GetService(typeof(View)));
-            game.Run();
+            _game = new GameRoot();
+            SetContentView((View)_game.Services.GetService(typeof(View)));
+            _game.Run();
+        }
+
+        public override bool DispatchTouchEvent(MotionEvent e) {
+            _game?.Nudge();
+            return base.DispatchTouchEvent(e);
         }
 
         public override void OnWindowFocusChanged(bool hasFocus) {
@@ -41,5 +46,7 @@ namespace GameProject {
                     | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutStable;
             }
         }
+
+        private GameRoot _game;
     }
 }

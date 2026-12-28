@@ -172,14 +172,14 @@ namespace GameProject {
         }
         private void Settle() => _spinTarget = MathF.Round((_spin + MathHelper.Clamp(_spinVelocity * 0.12f, -1f, 1f)) / _quarter) * _quarter;
 
-        // The channel follows the finger from the lake to the plain, only so fast. A quick swipe spins the planet instead.
+        // The channel follows the finger from the lake to the plain, only so fast. Letting go early after a quick swipe
+        // spins the planet instead.
         private void Dig(float dt) {
             Vector2 d = Hand - _center;
             float along = MathHelper.WrapAngle(SiteAngle(Site.Lake) - MathF.Atan2(d.Y, d.X)) / _quarter;
             bool onTheGround = MathF.Abs(d.Length() - _radius) < 130f;
-            bool flicked = _grabTime < 0.25f && _travel > 260f;
 
-            if (!onTheGround || along < -0.3f || flicked) {
+            if (!onTheGround || along < -0.3f) {
                 _grab = Grab.Spin;
                 return;
             }
@@ -201,6 +201,9 @@ namespace GameProject {
             switch (was) {
                 case Grab.Spin:
                     Settle();
+                    break;
+                case Grab.Dig:
+                    if (_grabTime < 0.45f && _travel > 150f) _spinTarget -= _quarter;
                     break;
                 case Grab.Volcano:
                     TapVolcano();

@@ -105,7 +105,7 @@ namespace GameProject {
             // The bowl is a hole, so it's filled with the sky that's right behind it.
             CutOut(f.Origin, _bowl, 9f, sky);
             _pen.F = SiteAt(Site.Lake, 0f, 0f);
-            _pen.Arc(0, _bowlRise, MathF.PI + 0.24f, MathF.Tau - 0.24f, _bowl + 4f, 5f, Color.Lerp(_era.Crust, Palette.Ink, 0.25f));
+            _pen.Arc(0, _bowlRise, MathF.PI + 0.42f, MathF.Tau - 0.42f, _bowl + 4f, 5f, Color.Lerp(_era.Crust, Palette.Ink, 0.25f));
 
             float level = _lake.Value;
             if (level > 0.03f) {
@@ -167,6 +167,11 @@ namespace GameProject {
 
         private void DrawRiver() {
             float lake = SiteAngle(Site.Lake) - 0.42f;
+            if (_shown.CanUse(Power.River) && _act == null && !_shown.Won) {
+                float plain = SiteAngle(Site.Plain) + 0.56f;
+                float glow = _grab == Grab.Dig ? 1f : 0.45f;
+                _pen.Sb.FillArc(_center, plain, lake - 0.06f, _radius - 5f, 3.5f, new Color(Palette.Cream, glow), dash: new DashStyle(16f, 16f, _time * -0.5f, DashCap.Round, DashSnap.Off));
+            }
             if (_dig > 0f && !_shown.River) {
                 float to = SiteAngle(Site.Lake) - MathF.Max(0.43f, _dig * _quarter);
                 _pen.Sb.FillArc(_center, to, lake, _radius - 4f, 13f, Palette.Soil);

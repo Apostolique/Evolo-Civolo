@@ -1,6 +1,8 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -22,7 +24,9 @@ namespace GameProject {
         }
 
         protected override void Initialize() {
-            IsFixedTimeStep = true;
+            // With a fixed time step, MonoGame wakes a phone up every millisecond to check if it's time for the next
+            // frame. Rest waits in one go instead.
+            IsFixedTimeStep = !_isPhone;
             _graphics.SynchronizeWithVerticalRetrace = _settings.IsVSync;
 
             if (_isPhone) {
@@ -66,7 +70,11 @@ namespace GameProject {
             base.UnloadContent();
         }
 
+        /// <summary>Something touched the screen, so the next frame shouldn't wait.</summary>
+        public void Nudge() => _nudged = _idle > 0f;
+
         protected override void Update(GameTime gameTime) {
+            if (_isPhone) Rest();
             InputHelper.UpdateSetup(gameTime);
 
             if (_quit.Pressed())
@@ -83,8 +91,9 @@ namespace GameProject {
 
             Layout();
             _scene.Hand = (Pointer.Position - _offset) / _scale;
-            _scene.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
-            Pace(gameTime);
+            float dt = MathF.Min(0.1f, (float)gameTime.ElapsedGameTime.TotalSeconds);
+            if (dt > 0f) _scene.Update(dt);
+            Pace(dt);
 
             InputHelper.UpdateCleanup();
             base.Update(gameTime);
@@ -129,14 +138,22 @@ namespace GameProject {
         /// Saves the battery. The game runs at 60 fps while something is happening, slower when nobody touches it,
         /// and stops drawing when it's been left alone.
         /// </summary>
-        private void Pace(GameTime gameTime) {
-            _idle = _scene.Busy ? 0f : _idle + (float)gameTime.ElapsedGameTime.TotalSeconds;
+        private void Pace(float dt) {
+            _idle = _scene.Busy ? 0f : _idle + dt;
 
             int rate = _idle == 0f ? 60 : _idle < 20f ? 30 : _idle < _sleepAfter ? 15 : 10;
-            TimeSpan time = TimeSpan.FromSeconds(1.0 / rate);
-            if (TargetElapsedTime != time) TargetElapsedTime = time;
+            _frame = TimeSpan.FromSeconds(1.0 / rate);
+            if (!_isPhone && TargetElapsedTime != _frame) TargetElapsedTime = _frame;
 
             if (_idle >= _sleepAfter && !_skyIsLost) SuppressDraw();
+        }
+        private void Rest() {
+            // The screen's refresh takes care of the rest of the wait.
+            TimeSpan early = TimeSpan.FromMilliseconds(_idle == 0f ? 7 : 3);
+            TimeSpan wait = _frame - _sinceFrame.Elapsed - early;
+            if (!_nudged && wait > TimeSpan.Zero) Thread.Sleep(wait);
+            _nudged = false;
+            _sinceFrame.Restart();
         }
         private void Wake() {
             _idle = 0f;
@@ -251,6 +268,9 @@ namespace GameProject {
         float _scale;
         Vector2 _offset;
         float _idle;
+        bool _nudged;
+        TimeSpan _frame;
+        readonly Stopwatch _sinceFrame = Stopwatch.StartNew();
 
         readonly Settings _settings;
 
