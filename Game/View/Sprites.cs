@@ -197,10 +197,18 @@ namespace GameProject {
             _p.Eye(11, 52 + hop, 2.6f);
         }
         public void Bones() {
-            _p.Line(-40, 8, 24, 8, 5, Palette.Bone);
-            for (int i = 0; i < 4; i++) _p.Arc(-34 + i * 16, 8, 0.2f, MathF.PI * 0.75f, 17, 3, Palette.Bone);
-            _p.Oval(42, 16, 19, 15, Palette.Bone);
-            _p.Circle(46, 18, 5, Palette.Ink);
+            _p.Line(-62, 2, -38, 26, 3.5f, Palette.Bone);
+            _p.Line(-38, 26, 26, 32, 4.5f, Palette.Bone);
+            for (int i = 0; i < 4; i++) {
+                float x = -32 + i * 15, y = 27 + i * 1.4f;
+                _p.Line(x, y, x + 7, y - 13, 3, Palette.Bone);
+                _p.Line(x + 7, y - 13, x + 2, 0, 3, Palette.Bone);
+            }
+            _p.Oval(42, 36, 19, 15, Palette.Bone);
+            _p.Box(56, 28, 26, 13, Palette.Bone, 5);
+            _p.Line(42, 17, 62, 15, 3, Palette.Bone);
+            _p.Circle(42, 38, 5.5f, Palette.Ink);
+            _p.Circle(63, 31, 2, Palette.Ink);
         }
 
         public void Campfire(float t) {
@@ -395,8 +403,12 @@ namespace GameProject {
                     Hut(Palette.Red);
                     break;
                 case Ending.Fossils:
-                    _p.F = f.Move(0, -8, 0, 0.6f);
-                    Bones();
+                    _p.Circle(0, 0, 60, Palette.Hex(0x8A5A44));
+                    _p.Line(-18, -18, 18, 18, 7, Palette.Bone);
+                    _p.Circle(-25, -15, 9, Palette.Bone);
+                    _p.Circle(-15, -25, 9, Palette.Bone);
+                    _p.Circle(25, 15, 9, Palette.Bone);
+                    _p.Circle(15, 25, 9, Palette.Bone);
                     break;
                 case Ending.Pressure:
                     _p.F = f.Move(0, -28, 0, 0.34f);

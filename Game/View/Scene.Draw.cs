@@ -576,7 +576,7 @@ namespace GameProject {
             }
 
             for (int i = 0; i < Endings.Count; i++) DrawMedal((Ending)i, MedalAt(i), 44f, _save.Has((Ending)i));
-            if (_picked is Ending ending) Centered(Endings.Name(ending), _height - 330f, 50f, Palette.Cream);
+            if (_picked is Ending ending) Centered(Endings.Name(ending), _height - 352f, 50f, Palette.Cream);
 
             float Advance(char c) => c == ' ' ? 44f : _font.MeasureString([c], size).X + gap;
         }
