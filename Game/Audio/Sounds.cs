@@ -58,7 +58,7 @@ namespace GameProject {
             int count = (int)(seconds * _rate);
             var bytes = new byte[count * 2];
             for (int i = 0; i < count; i++) {
-                float v = MathF.Tanh(wave(i / (float)_rate));
+                float v = MathF.Tanh(wave(i / (float)_rate)) * MathF.Min(1f, i / (_rate * 0.002f));
                 // The last few milliseconds go to zero so it doesn't click.
                 v *= MathF.Min(1f, (count - i) / 200f);
                 short s = (short)(v * 30000f);
