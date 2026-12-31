@@ -130,6 +130,7 @@ namespace GameProject {
                 _stages[place] = _stage = place switch {
                     Place.House => new HouseStage(_kit),
                     Place.Island => new IslandStage(_kit),
+                    Place.Egg => new EggStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };

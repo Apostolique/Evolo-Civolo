@@ -33,6 +33,17 @@ namespace GameProject {
                 return (Square(hz, t) * 0.25f + Sine(hz * 2, t) * 0.5f) * MathF.Min(1, at % 0.24f * 30) * MathF.Exp(-5 * (at % 0.24f)) * Fade(t, 1.1f);
             });
             _horn = Make(1.1f, t => ((Square(155.6f, t) + Square(196f, t)) * 0.1f + Sine(155.6f, t) * 0.3f) * MathF.Min(1, t * 12) * Fade(t, 1.1f));
+            _crack = Make(0.3f, t => (_low.Next(0.9f) * (t % 0.09f < 0.02f ? 1.6f : 0.1f)) * MathF.Exp(-5 * t));
+            _cluck = Make(0.4f, t => {
+                float at = t < 0.13f ? t : t - 0.13f, hz = t < 0.13f ? 520 : 640 + 500 * at;
+                return (Square(hz, at) * 0.14f + Sine(hz, at) * 0.3f) * MathF.Min(1, at * 80) * MathF.Exp((t < 0.13f ? -22 : -9) * at) * Fade(t, 0.4f);
+            });
+            _ribbit = Make(0.42f, t => {
+                float at = t < 0.17f ? t : t - 0.17f;
+                return Square(150 + 420 * at, at) * (0.5f + 0.5f * Square(38, at)) * 0.34f * MathF.Min(1, at * 40) * MathF.Exp(-7 * at) * Fade(t, 0.42f);
+            });
+            _beep = Make(0.36f, t => Square(t < 0.1f ? 880 : t < 0.2f ? 1174.66f : 1567.98f, t) * 0.16f * Fade(t, 0.36f));
+            _tada = Make(1.3f, t => (Bell(523.25f, t) + (t > 0.12f ? Bell(659.25f, t - 0.12f) + Bell(783.99f, t - 0.12f) + Bell(1046.5f, t - 0.12f) : 0)) * 0.3f);
             _chime = Make(1.1f, t => Bell(523.25f, t) * 0.5f);
             _lost = Make(1.6f, t => (Bell(311.13f, t) + (t > 0.28f ? Bell(261.63f, t - 0.28f) : 0) + (t > 0.62f ? Bell(196f, t - 0.62f) : 0)) * 0.42f);
             _won = Make(3.2f, t => {
@@ -71,6 +82,11 @@ namespace GameProject {
         /// <summary>Something is in the water.</summary>
         public void Lurk() => Play(_lurk, 0.9f, 0f);
         public void Horn() => Play(_horn, 0.6f, 0.02f);
+        public void Crack() => Play(_crack, 0.8f, 0.08f);
+        public void Cluck(float pitch = 0f) => Play(_cluck, 0.6f, 0.05f, pitch);
+        public void Ribbit(float pitch = 0f) => Play(_ribbit, 0.6f, 0.05f, pitch);
+        public void Beep(float pitch = 0f) => Play(_beep, 0.5f, 0.03f, pitch);
+        public void Tada() => Play(_tada, 0.8f, 0f);
         public void Lost() => Play(_lost, 0.7f, 0f);
         public void Won() => Play(_won, 0.9f, 0f);
         /// <summary>One note per age, so a run that lasts climbs up the scale.</summary>
@@ -125,6 +141,6 @@ namespace GameProject {
 
         private readonly Noise _low = new(1);
         private readonly Noise _low2 = new(2);
-        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _chime, _lost, _won;
+        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _crack, _cluck, _ribbit, _beep, _tada, _chime, _lost, _won;
     }
 }

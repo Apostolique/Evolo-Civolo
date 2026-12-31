@@ -53,6 +53,9 @@ namespace GameProject {
             _flat = null;
         }
 
+        /// <summary>Whether it's between those two. Faces and anything see-through can be left out then.</summary>
+        public bool IsFlat => _flat != null;
+
         public void Circle(float x, float y, float r, Color c) {
             Sb.FillCircle(F.At(x, y), (r + _grow) * F.Scale, Ink(c));
         }
@@ -139,6 +142,24 @@ namespace GameProject {
             Value = value;
             Target = value;
             Velocity = 0f;
+        }
+    }
+
+    /// <summary>Something floating that drifts back to its place.</summary>
+    public struct Drifter {
+        public Vector2 Position, Velocity;
+
+        public void Set(Vector2 position) {
+            Position = position;
+            Velocity = Vector2.Zero;
+        }
+        public void Toward(Vector2 target, float dt, float stiffness, float damping) {
+            int steps = (int)MathF.Ceiling(dt * 120f);
+            float h = dt / steps;
+            for (int i = 0; i < steps; i++) {
+                Velocity += ((target - Position) * stiffness - Velocity * damping) * h;
+                Position += Velocity * h;
+            }
         }
     }
 }

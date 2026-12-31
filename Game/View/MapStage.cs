@@ -8,6 +8,7 @@ namespace GameProject {
         public MapStage(Kit kit) : base(kit) {
             _set = new HouseSprites(_pen, _art);
             _sea = new IslandSprites(_pen, _art);
+            _eggs = new EggSprites(_pen, _art, _font);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -17,6 +18,7 @@ namespace GameProject {
                 new Level(Place.Planet, "Bare Planet", "Grow a city that can leave.", -_side, () => kit.Save.Endings.Count, Endings.Count, () => kit.Save.Has(Ending.Civolo), Planet),
                 new Level(Place.House, "Full House", "Get everyone out before sunrise.", _side, () => kit.Save.House.Endings.Count, HouseEndings.Count, () => kit.Save.House.Has(HouseEnding.Boo), House),
                 new Level(Place.Island, "High Tide", "Get off the island while there's still one.", -_side, () => kit.Save.Island.Endings.Count, IslandEndings.Count, () => kit.Save.Island.Has(IslandEnding.BonVoyage), Island),
+                new Level(Place.Egg, "Scrambled", "Find out everything an egg can be.", _side, () => kit.Save.Egg.Endings.Count, EggEndings.Count, () => kit.Save.Egg.Endings.Count == EggEndings.Count, () => _eggs.Planet(_time, _radius)),
             ];
         }
 
@@ -78,7 +80,7 @@ namespace GameProject {
             // The way from one to the next.
             for (int i = 1; i < _levels.Length; i++) {
                 Vector2 from = At(i - 1), to = At(i), way = Vector2.Normalize(to - from);
-                _pen.Sb.FillLine(from + way * 175f, to - way * 235f, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
+                _pen.Sb.FillLine(from + way * 199f * Size, to - way * 267f * Size, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
             }
             for (int i = 0; i < _levels.Length; i++) DrawLevel(i);
             DrawSoundButton();
@@ -91,12 +93,12 @@ namespace GameProject {
             if (size < 0.01f) return;
             Vector2 at = At(i) + new Vector2(0f, MathF.Sin(_time * 1.1f + i * 2f) * 8f);
 
-            _pen.F = new Frame(at, 0f, size * _size);
+            _pen.F = new Frame(at, 0f, size * Size);
             Outline(level.Draw);
             level.Draw();
 
             // The text goes on the other side, where there's room for it.
-            float x = Width / 2f - level.Side * 1.02f, y = At(i).Y - 100f;
+            float x = Width / 2f - level.Side * 1.02f, y = At(i).Y - 110f;
             Centered(level.Name, x, y, 76f, 500f, Palette.Cream);
             Centered(level.Goal, x, y + 88f, 40f, 500f, Palette.Hex(0xC9C6F2));
             string found = $"{level.Found()} / {level.Count}";
@@ -160,15 +162,17 @@ namespace GameProject {
 
         private bool On(int i) => MathF.Abs(Hand.Y - At(i).Y) < MathF.Min(220f, Row * 0.48f) && Hand.X is > 20f and < Width - 20f;
         private float Row => MathF.Min(560f, (_height - 390f) / _levels.Length);
+        private float Size => MathF.Min(0.88f, Row / 590f);
         private Vector2 At(int i) => new(Width / 2f + _levels[i].Side, _height * 0.1f + 190f + (_height * 0.9f - 190f - Row * _levels.Length) * 0.35f + Row * (i + 0.56f));
 
         private record Level(Place Place, string Name, string Goal, float Side, Func<int> Found, int Count, Func<bool> Won, Action Draw);
 
-        private const float _radius = 170f, _size = 0.88f, _side = 255f;
+        private const float _radius = 170f, _side = 255f;
         private static readonly Color _grass = Palette.Hex(0x4C6B5A);
 
         private readonly HouseSprites _set;
         private readonly IslandSprites _sea;
+        private readonly EggSprites _eggs;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 

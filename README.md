@@ -18,6 +18,10 @@ You're haunting a house and you want everyone out before sunrise. Every move is 
 
 Someone is stuck on a small island and the water comes up with every move. It brings things in and it lifts the raft, but it also brings a shark. The crab, the castaway and the shark all want something, and what you give them can only be used once. There are 12 ways to leave the island, or not.
 
+### Scrambled
+
+There's an egg in a nest and four things to do to it: warm it, water it, zap it and rock it. You can't lose, and each of the 24 orders ends in a different way. The first thing picks what hatches, the second one changes it, the third one gives it something to do, and the last one gets it going. The endings you haven't found show up as shadows. Tap one for a clue.
+
 ## Controls
 
 Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. If you wait a bit, things take turns showing how they move. Touch the screen during an animation to speed it up. Hold the arrow to start over.
@@ -43,19 +47,20 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 
 ## How it's made
 
-* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, and `Island` is the whole island. `Solver` works on all of them and knows if the good ending can still be reached.
+* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, and `Egg` is what was done to the egg. `Solver` works on the first three and knows if the good ending can still be reached.
 * `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes). `Stage` has what every level shares: the moves at the bottom, the medals, and the card at the end.
 * The planet is in `Scene`. The little scenes that play when a move meets something on the planet are in `Scene.Skits.cs`. The ones for moves that don't change anything have a few versions each, in `Scene.Takes.cs`. The people who dig tunnels while you play are in `Scene.Burrows.cs`.
 * The house is in `HouseStage`. `HouseStage.Skits.cs` has a small script for each move that walks everyone around.
 * The island is in `IslandStage`, split the same way. `Actor` and `Scripts` are what both of them use to move everyone around.
-* To add a level, write its rules as an `IPuzzle`, draw it in a class that inherits from `Stage<TMove, TEnding>`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
+* The egg is in `EggStage`. What it turns into is in `EggSprites`: the creatures, then what each of the 24 does in `EggSprites.Lives.cs`, and what's around them in `EggSprites.Sets.cs`.
+* To add a level, write its rules (as an `IPuzzle` if it should be solvable by the tests), draw it in a class that inherits from `Stage<TMove, TEnding>`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
 * `Game/Audio` makes the sounds from scratch when the game loads.
 
 To save the battery, the game runs at 60 fps while something is happening, 30 fps when nobody touches it, then 15 fps, and it stops drawing after a minute and a half.
 
 ## Test
 
-The tests solve the game. For each level, they check that the good ending can be reached, that every bad one can be found, that every run ends, and that playing at random almost never works.
+The tests solve the game. For each level that can be lost, they check that the good ending can be reached, that every bad one can be found, that every run ends, and that playing at random almost never works. For the egg, they check that every order has its own ending.
 
 ```
 dotnet test Tests

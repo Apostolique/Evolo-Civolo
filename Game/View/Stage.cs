@@ -156,6 +156,10 @@ namespace GameProject {
         protected abstract int Fatal { get; }
         protected abstract bool IsGood(TEnding ending);
         protected abstract (string Name, string Line) Text(TEnding ending);
+        /// <summary>Something to go on for an ending that wasn't found yet. With one, its medal also shows a shadow.</summary>
+        protected virtual string Clue(TEnding ending) => null;
+        /// <summary>How many moves to leave blank next to a clue.</summary>
+        protected virtual int Unknown => 0;
         protected abstract Color ColorOf(TMove move);
         /// <summary>Both kinds of icons fit in a circle with a radius of 50.</summary>
         protected abstract void Icon(TMove move);
@@ -181,7 +185,7 @@ namespace GameProject {
                 for (int i = 0; i < _endings.Length; i++) {
                     if (!Near(MedalAt(i), 50f)) continue;
                     TEnding ending = _endings[i];
-                    _picked = _progress.Has(ending) && !IsPicked(ending) ? ending : null;
+                    _picked = (_progress.Has(ending) || Clue(ending) != null) && !IsPicked(ending) ? ending : null;
                     if (_picked != null) _card.Pop();
                     _sounds.Tick();
                     return Pressed.Something;
@@ -211,6 +215,10 @@ namespace GameProject {
             _progress.Add(ending, Done);
             Persist();
             _card.Pop();
+            Jingle(ending);
+        }
+        /// <summary>What plays with the card.</summary>
+        protected virtual void Jingle(TEnding ending) {
             if (!IsGood(ending)) _sounds.Lost();
         }
         /// <summary>For when the game was closed after the end. It may not have been written down yet.</summary>
@@ -296,8 +304,13 @@ namespace GameProject {
         protected void DrawMedals() {
             if (_picked is TEnding ending) {
                 float y = PickedTop + (1f - _card.Value) * 60f;
-                DrawEnding(ending, y, 770f);
+                DrawEnding(ending, y, 770f, _progress.Has(ending));
                 if (_progress.Runs.TryGetValue(ending, out List<TMove> moves)) DrawBeads(moves, -1, new Vector2(110f, y + 288f), 870f, 32f, 1f);
+                for (int i = 0; i < Unknown && moves == null; i++) {
+                    _pen.F = new Frame(new Vector2(110f + i * 73.6f, y + 288f));
+                    _pen.Circle(0, 0, 32, Palette.Hex(0xE8D8C8));
+                    _pen.Sb.DrawString(_font, "?", new Vector2(110f + i * 73.6f - _font.MeasureString("?", 40f).X * 0.5f, y + 264f), 40f, Palette.Hex(0xA8929E));
+                }
             }
             for (int i = 0; i < _endings.Length; i++) DrawMedal(_endings[i], MedalAt(i), IsPicked(_endings[i]) ? 52f : 44f, _progress.Has(_endings[i]));
         }
@@ -307,7 +320,17 @@ namespace GameProject {
             if (!found) {
                 _pen.Circle(0, 0, 46, new Color(Palette.Ink, 0.6f));
                 _pen.Hoop(0, 0, 46, 3, new Color(Palette.Cream, 0.3f));
-                _pen.Circle(0, 0, 7, new Color(Palette.Cream, 0.4f));
+                if (Clue(ending) == null) {
+                    _pen.Circle(0, 0, 7, new Color(Palette.Cream, 0.4f));
+                    return;
+                }
+                PushRound(at, 43f * radius / 50f);
+                // Smaller, so there's room to see its shape.
+                _pen.F = new Frame(at, 0f, radius / 50f * 0.8f);
+                _pen.BeginOutline(0f, Palette.Hex(0xB3A4DE));
+                Icon(ending);
+                _pen.EndOutline();
+                _pen.Sb.PopClip();
                 return;
             }
             _pen.Circle(0, 0, 52, IsGood(ending) ? Palette.Hex(0xFFD23F) : Palette.Cream);
@@ -321,7 +344,7 @@ namespace GameProject {
             if (_announced is not TEnding ending) return;
 
             float y = CardTop + (1f - _card.Value) * 520f;
-            DrawEnding(ending, y, 590f);
+            DrawEnding(ending, y, 590f, true);
             if (_isNew) {
                 _pen.Sb.FillStar(new Vector2(200f, y + 66f), 5, 34f, 17f, Palette.Ink, 3f, MathF.Sin(_time * 2f) * 0.2f);
                 _pen.Sb.FillStar(new Vector2(200f, y + 66f), 5, 26f, 13f, Palette.LavaHot, 3f, MathF.Sin(_time * 2f) * 0.2f);
@@ -331,12 +354,12 @@ namespace GameProject {
         }
 
         /// <summary>A card with the name of an ending and its line, and room for the moves below.</summary>
-        private void DrawEnding(TEnding ending, float y, float width) {
+        private void DrawEnding(TEnding ending, float y, float width, bool found) {
             _pen.F = new Frame(new Vector2(Width / 2f, y + _cardHeight / 2f));
             _pen.Box(0, -8, 1000, _cardHeight, new Color(Palette.Ink, 0.5f), 48);
             _pen.Box(0, 0, 1000, _cardHeight, Palette.Cream, 48);
-            DrawMedal(ending, new Vector2(145f, y + 125f), 70f, true);
-            var (name, line) = Text(ending);
+            DrawMedal(ending, new Vector2(145f, y + 125f), 70f, found);
+            var (name, line) = found ? Text(ending) : ("???", Clue(ending));
             Fitted(name, new Vector2(240f, y + 52f), 82f, width, Palette.Ink);
             Fitted(line, new Vector2(242f, y + 146f), 40f, width + 10f, Palette.Hex(0x6B5078));
         }
@@ -347,9 +370,10 @@ namespace GameProject {
         private const float _cardHeight = 370f;
         private float CardTop => _height - 420f;
         /// <summary>Where the card goes when it's for a medal, right above them.</summary>
-        private float PickedTop => _height - 312f - _cardHeight;
+        private float PickedTop => MedalsTop - _cardHeight;
+        protected virtual float MedalsTop => _height - 312f;
         protected Vector2 RestartAt => CardIsUp ? new Vector2(935f, CardTop + 125f) : new Vector2(975f, _height - 125f);
-        private Vector2 MedalAt(int i) {
+        protected virtual Vector2 MedalAt(int i) {
             int top = (_endings.Length + 1) / 2;
             int row = i / top;
             int inRow = row == 0 ? top : _endings.Length - top;

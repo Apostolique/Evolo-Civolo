@@ -495,24 +495,6 @@ namespace GameProject {
             public bool HasHit, HasAged, Launched;
         }
 
-        /// <summary>Something floating that drifts back to its place.</summary>
-        private struct Drifter {
-            public Vector2 Position, Velocity;
-
-            public void Set(Vector2 position) {
-                Position = position;
-                Velocity = Vector2.Zero;
-            }
-            public void Toward(Vector2 target, float dt, float stiffness, float damping) {
-                int steps = (int)MathF.Ceiling(dt * 120f);
-                float h = dt / steps;
-                for (int i = 0; i < steps; i++) {
-                    Velocity += ((target - Position) * stiffness - Velocity * damping) * h;
-                    Position += Velocity * h;
-                }
-            }
-        }
-
         private const float _flightEnd = 3.6f;
 
         private readonly Solver _solver = new();
