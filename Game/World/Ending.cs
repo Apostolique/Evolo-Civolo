@@ -7,7 +7,7 @@ namespace GameProject {
     public static class Endings {
         public const int Count = 15;
 
-        /// <param name="world">A planet that made it, or that can't anymore.</param>
+        /// <param name="world">A planet that made it, that can't anymore, or that ran out of time.</param>
         /// <param name="buried">Whether an eruption ever landed on people.</param>
         public static Ending Of(World world, bool buried) {
             if (world.Won) return Ending.Civolo;

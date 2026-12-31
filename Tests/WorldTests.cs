@@ -21,6 +21,28 @@ namespace Tests {
         ];
         private static readonly Move[] Good = [.. Ape, Zap(Site.Plain), River, Drop(Site.Plain), Zap(Site.Plain), Erupt];
 
+        // The last move of each one is the one that ends the run.
+        private static readonly Dictionary<Ending, Move[]> Runs = new() {
+            [Ending.Civolo] = Good,
+            [Ending.Pompeii] = [.. Ape, Zap(Site.Plain), River, Erupt],
+            [Ending.StoneAge] = [.. Ape, Zap(Site.Plain), Drop(Site.Plain)],
+            [Ending.DinoWorld] = [
+                Erupt, Comet(Site.Lake), Sun(Site.Lake), Zap(Site.Lake), Rain(Site.Plain), Moon, Sun(Site.Lake),
+            ],
+            [Ending.Apes] = [.. Ape, Drop(Site.Lake)],
+            [Ending.Grounded] = [.. Ape, Zap(Site.Plain), River, Drop(Site.Plain), Rain(Site.Plain), Rain(Site.Plain)],
+            [Ending.SmallTown] = [.. Ape, Zap(Site.Plain), River, Drop(Site.Lake)],
+            [Ending.Fossils] = [.. Ape, Drop(Site.Plain)],
+            [Ending.Pressure] = [Drop(Site.Volcano)],
+            [Ending.Bullseye] = [Comet(Site.Plain)],
+            [Ending.Glass] = [Erupt, Comet(Site.Lake), Rain(Site.Plain)],
+            [Ending.Snowball] = [Comet(Site.Lake), Moon],
+            [Ending.FishBowl] = [Erupt, Comet(Site.Lake), Sun(Site.Lake), Zap(Site.Lake), Moon],
+            [Ending.DustBowl] = [Comet(Site.Hill)],
+            [Ending.LonelyRock] = [Moon, Erupt, Drop(Site.Lake), Erupt],
+        };
+        public static TheoryData<Ending> AllEndings => [.. Enum.GetValues<Ending>()];
+
         private static Story Play(params Move[] moves) {
             var story = new Story(new Solver());
             foreach (Move move in moves) Assert.True(story.TryDo(move, out _), $"{move} did nothing");
@@ -43,9 +65,8 @@ namespace Tests {
             var random = new Random(1);
             for (int i = 0; i < 20000; i++) {
                 World w = World.New;
-                for (int j = 0; j < 40; j++) {
+                for (int j = 0; j < Story.Length; j++) {
                     Move[] able = [.. World.Moves.Where(m => w.TryDo(m, out _))];
-                    if (able.Length == 0) break;
                     w.TryDo(able[random.Next(able.Length)], out w);
                 }
                 Assert.False(w.Won);
@@ -71,19 +92,91 @@ namespace Tests {
             var solver = new Solver();
             var found = new HashSet<Ending>();
             var seen = new HashSet<(ulong, bool, int)>();
-            var queue = new Queue<(World World, bool Buried, int Lost)>();
-            queue.Enqueue((World.New, false, 0));
+            var queue = new Queue<(World World, bool Buried, int Lost, int Moves)>();
+            queue.Enqueue((World.New, false, 0, 0));
             while (queue.TryDequeue(out var at)) {
                 foreach (Move move in World.Moves) {
                     if (!at.World.TryDo(move, out World next)) continue;
                     bool buried = at.Buried || at.World.Town > Town.None && next.Ground == Ground.Lava;
-                    int lost = solver.CanWin(next) ? 0 : Math.Min(at.Lost + 1, Story.Mercy + 1);
-                    if (next.Won || lost > Story.Mercy || lost > 0 && !Story.HasMoves(next)) found.Add(Endings.Of(next, buried));
-                    if (!next.Won && seen.Add((next.Key(), buried, lost))) queue.Enqueue((next, buried, lost));
+                    int moves = at.Moves + 1;
+                    int lost = at.Lost == 0 && solver.CanWin(next, Story.Length - moves) ? 0 : at.Lost + 1;
+                    Ending ending = Endings.Of(next, buried);
+                    bool ended = next.Won || lost > 0 && ending != Ending.LonelyRock || lost > Story.Mercy || moves == Story.Length;
+                    if (ended) found.Add(ending);
+                    if (!ended && seen.Add((next.Key(), buried, lost))) queue.Enqueue((next, buried, lost, moves));
                 }
             }
             Assert.Equal(Endings.Count, Enum.GetValues<Ending>().Length);
             Assert.Equal(Enum.GetValues<Ending>(), found.Order());
+        }
+
+        [Theory]
+        [MemberData(nameof(AllEndings))]
+        public void EachEndingHasARun(Ending ending) {
+            Story story = Play(Runs[ending]);
+            Assert.Equal(ending, story.Ending);
+            Assert.Equal(ending == Ending.Civolo, story.World.Won);
+            int fatal = ending switch {
+                Ending.Civolo => -1,
+                Ending.LonelyRock => story.Moves.Count - 1 - Story.Mercy,
+                _ => story.Moves.Count - 1,
+            };
+            Assert.Equal(fatal, story.Fatal);
+        }
+
+        [Fact]
+        public void ALostPlanetCanStillTurnIntoSomething() {
+            Story story = Play(Moon);
+            Assert.Equal(0, story.Fatal);
+            Assert.Null(story.Ending);
+            Assert.True(story.TryDo(Comet(Site.Plain), out _));
+            Assert.Equal(Ending.Bullseye, story.Ending);
+        }
+
+        [Fact]
+        public void ACorkedVolcanoBlowsAfterTheEnding() {
+            Story story = Play(Runs[Ending.Pressure]);
+            Assert.True(story.GoOn(out _, out _));
+            Assert.Equal(Boulder.Gone, story.World.Boulder);
+            Assert.False(story.GoOn(out _, out _));
+        }
+
+        [Fact]
+        public void TheDinoStarvesAfterTheEnding() {
+            Story story = Play(Runs[Ending.DinoWorld]);
+            Assert.Equal(Folk.Dino, story.World.Folk);
+            while (story.GoOn(out _, out _)) { }
+            Assert.Equal(Folk.Bones, story.World.Folk);
+            Assert.Equal(Ground.Soil, story.World.Ground);
+        }
+
+        [Fact]
+        public void ThePlanetSettlesDownAfterEveryEnding() {
+            var solver = new Solver();
+            var random = new Random(3);
+            for (int i = 0; i < 2000; i++) {
+                var story = new Story(solver);
+                Assert.False(story.GoOn(out _, out _));
+                while (story.Ending == null) {
+                    // Mostly good moves, so it gets far enough to have something to lose.
+                    Move move = World.Moves[random.Next(World.Moves.Length)];
+                    if (!story.World.TryDo(move, out World next)) continue;
+                    if (random.Next(10) > 0 && !solver.CanWin(next, Story.Length - story.Moves.Count - 1)) continue;
+                    story.TryDo(move, out _);
+                }
+                Ending? ending = story.Ending;
+                int moves = story.Moves.Count;
+                for (int steps = 0; story.GoOn(out _, out _); steps++) Assert.True(steps < 5);
+                Assert.Equal(ending, story.Ending);
+                Assert.Equal(moves, story.Moves.Count);
+            }
+        }
+
+        [Fact]
+        public void EveryEndingHasItsOwnText() {
+            Ending[] endings = Enum.GetValues<Ending>();
+            Assert.Distinct(endings.Select(Endings.Name));
+            Assert.Distinct(endings.Select(Endings.Line));
         }
 
         [Fact]
@@ -91,14 +184,74 @@ namespace Tests {
             Story story = Play(Erupt, Comet(Site.Lake), Rain(Site.Plain));
             Assert.Equal(Ground.Obsidian, story.World.Ground);
             Assert.Equal(2, story.Fatal);
-            Assert.Null(story.Ending);
+            Assert.Equal(Ending.Glass, story.Ending);
         }
 
         [Fact]
-        public void AMoveThatDoesNothingTakesNoTime() {
+        public void AMoveThatDoesNothingStillTakesTime() {
             World hot = Play(Erupt).World;
-            Assert.False(hot.TryDo(Sun(Site.Volcano), out World next));
-            Assert.Equal(hot, next);
+            Assert.True(hot.TryDo(Sun(Site.Volcano), out World hit, out World next));
+            Assert.Equal(hot, hit);
+            Assert.Equal(hot.Heat - 1, next.Heat);
+        }
+
+        [Fact]
+        public void ThereIsAlwaysAMove() {
+            foreach (World w in Reachable()) {
+                if (w.Won) continue;
+                Assert.Contains(World.Moves, m => w.TryDo(m, out _));
+            }
+        }
+
+        [Fact]
+        public void EveryRunEnds() {
+            var solver = new Solver();
+            var random = new Random(2);
+            for (int i = 0; i < 2000; i++) {
+                var story = new Story(solver);
+                while (story.Ending == null) {
+                    story.TryDo(World.Moves[random.Next(World.Moves.Length)], out _);
+                    Assert.True(story.Moves.Count <= Story.Length);
+                }
+                Assert.False(story.TryDo(Sun(Site.Hill), out _));
+            }
+        }
+
+        [Fact]
+        public void WastingTimeEndsTheRun() {
+            int spare = Story.Length - Good.Length;
+            Story story = Play([.. Enumerable.Repeat(Sun(Site.Hill), spare)]);
+            Assert.Equal(-1, story.Fatal);
+
+            for (int i = 0; i <= Story.Mercy; i++) {
+                Assert.Null(story.Ending);
+                Assert.True(story.TryDo(Sun(Site.Hill), out _));
+            }
+            Assert.Equal(spare, story.Fatal);
+            Assert.Equal(Ending.LonelyRock, story.Ending);
+        }
+
+        [Fact]
+        public void TheLastMoveCanStillMakeIt() {
+            Story story = Play([.. Enumerable.Repeat(Sun(Site.Hill), Story.Length - Good.Length), .. Good]);
+            Assert.Equal(Story.Length, story.Moves.Count);
+            Assert.Equal(Ending.Civolo, story.Ending);
+        }
+
+        [Fact]
+        public void ASmallCloudOnlyHasASpark() {
+            World w = Play(Erupt, Comet(Site.Lake)).World;
+            Assert.Equal(1, w.Cloud);
+            Assert.True(w.TryDo(Zap(Site.Lake), out World hit, out _));
+            Assert.Equal(w with { Cloud = 0 }, hit);
+        }
+
+        [Fact]
+        public void ACorkOnlyHoldsUntilTheNextEruption() {
+            World w = Play(Drop(Site.Volcano)).World;
+            Assert.True(w.TryDo(Erupt, out w));
+            Assert.Equal(Boulder.Gone, w.Boulder);
+            Assert.Equal(Ground.Lava, w.Ground);
         }
 
         [Fact]
@@ -118,12 +271,11 @@ namespace Tests {
 
         [Fact]
         public void AnEarlyRiverLeaks() {
-            Story story = Play(Erupt, Comet(Site.Lake), Sun(Site.Lake), River);
-            int lake = story.World.Lake;
-            Assert.True(story.TryDo(Rain(Site.Hill), out _));
+            World w = Play(Erupt, Comet(Site.Lake), Sun(Site.Lake), River).World;
+            Assert.True(w.TryDo(Rain(Site.Hill), out World next));
             // The rain runs down to the lake and the river takes it right back out.
-            Assert.Equal(lake, story.World.Lake);
-            Assert.True(story.World.Leaking);
+            Assert.Equal(w.Lake, next.Lake);
+            Assert.True(next.Leaking);
         }
 
         [Fact]
@@ -138,6 +290,30 @@ namespace Tests {
             Story story = Play([.. Ape, Zap(Site.Plain), River, Erupt]);
             Assert.Equal(Town.None, story.World.Town);
             Assert.Equal(Folk.Bones, story.World.Folk);
+        }
+
+        [Fact]
+        public void ARiverKeepsTheVillageAliveUntilItsDry() {
+            World w = Play([.. Ape, Zap(Site.Plain), River, Rain(Site.Hill), Rain(Site.Hill)]).World;
+            Assert.True(w.Lake > 0);
+            while (w.Lake > 0) {
+                int lake = w.Lake;
+                Assert.True(w.TryDo(Sun(Site.Plain), out w));
+                Assert.Equal(Town.Village, w.Town);
+                Assert.Equal(lake - 1, w.Lake);
+            }
+            Assert.True(w.TryDo(Sun(Site.Plain), out w));
+            Assert.Equal(Town.Camp, w.Town);
+        }
+
+        [Fact]
+        public void NoMoveTearsATownDownJustToRebuildIt() {
+            foreach (World w in Reachable()) {
+                foreach (Move move in World.Moves) {
+                    if (!w.TryDo(move, out World hit, out World next) || hit.Town == w.Town) continue;
+                    Assert.NotEqual(w.Town, next.Town);
+                }
+            }
         }
 
         private static List<World> Reachable() {

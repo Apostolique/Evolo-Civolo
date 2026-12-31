@@ -7,14 +7,26 @@ namespace GameProject {
         public Sounds() {
             _tick = Make(0.07f, t => Sine(620, t) * MathF.Exp(-60 * t) * 0.6f);
             _thud = Make(0.35f, t => Sine(110 - 120 * t, t) * MathF.Exp(-12 * t) + _low.Next(0.15f) * MathF.Exp(-25 * t) * 0.8f);
-            _nope = Make(0.28f, t => Square(t < 0.12f ? 196 : 147, t) * 0.22f * MathF.Exp(-6 * (t % 0.12f)) * Fade(t, 0.28f));
             _pop = Make(0.16f, t => Sweep(300, 900, t, 0.16f) * MathF.Exp(-14 * t) * 0.6f);
+            _boing = Make(0.45f, t => MathF.Sin(MathF.Tau * (210 * t + 380 * t * t) + 3f * MathF.Sin(MathF.Tau * 13 * t)) * MathF.Exp(-6 * t) * 0.6f);
+            _sizzle = Make(0.9f, t => (_low.Next(0.8f) - _low2.Next(0.3f)) * 0.6f * MathF.Min(1, t * 20) * MathF.Exp(-3.5f * t) * Fade(t, 0.9f));
+            _buzz = Make(0.18f, t => (Square(95, t) * 0.25f + _low.Next(0.6f) * 0.4f) * Fade(t, 0.18f));
+            _roar = Make(1f, t => (Square(74 + 26 * MathF.Sin(MathF.PI * t), t) * 0.3f + _low.Next(0.2f) * 1.3f) * (0.7f + 0.3f * Sine(27, t)) * MathF.Min(1, t * 14) * Fade(t, 1f));
+            _quack = Make(0.16f, t => (Square(310 - 500 * t, t) * 0.2f + Sine(930 - 1500 * t, t) * 0.2f) * MathF.Min(1, t * 60) * Fade(t, 0.16f));
             _boom = Make(1.5f, t => _low.Next(0.035f + 0.05f * MathF.Exp(-4 * t)) * 2.6f * MathF.Exp(-2.2f * t) + Sine(58 - 14 * t, t) * MathF.Exp(-2.6f * t) * 0.8f);
             _splash = Make(0.8f, t => _low.Next(0.5f - 0.45f * MathF.Min(1, t * 1.6f)) * MathF.Exp(-5 * t) * 1.1f + Sweep(500, 140, t, 0.3f) * MathF.Exp(-14 * t) * 0.5f);
             _rain = Make(0.9f, t => (_low.Next(0.55f) - _low2.Next(0.12f)) * 0.55f * MathF.Min(1, t * 8) * Fade(t, 0.9f));
             _zap = Make(0.7f, t => (Square(70 + 1400 * MathF.Exp(-22 * t), t) * 0.35f + _low.Next(0.7f)) * MathF.Exp(-9 * t) + _low2.Next(0.05f) * 1.8f * MathF.Exp(-4 * t));
             _shine = Make(1f, t => (Sine(523.25f, t) + Sine(659.25f, t) + Sine(783.99f, t)) * 0.2f * MathF.Min(1, t * 6) * Fade(t, 1f));
             _whoosh = Make(0.6f, t => _low.Next(0.05f + 0.3f * MathF.Sin(MathF.PI * t / 0.6f)) * MathF.Sin(MathF.PI * t / 0.6f) * 1.1f);
+            _bong = Make(1.8f, t => (Bell(196f, t * 0.6f) + 0.5f * Bell(293.66f, t * 0.6f)) * 0.6f * Fade(t, 1.8f));
+            _meow = Make(0.5f, t => {
+                float hz = 430 + 330 * MathF.Sin(MathF.PI * MathF.Min(1f, t / 0.5f));
+                return (Sine(hz, t) * 0.3f + Sine(hz * 2, t) * 0.16f + Sine(hz * 3, t) * 0.08f) * MathF.Min(1, t * 14) * Fade(t, 0.5f);
+            });
+            _shriek = Make(0.6f, t => MathF.Sin(MathF.Tau * (820 * t + 240 * t * t) + 5f * MathF.Sin(MathF.Tau * 9 * t)) * 0.4f * MathF.Min(1, t * 25) * Fade(t, 0.6f));
+            _boo = Make(1f, t => (Sine(230 - 50 * t, t) + 0.5f * Sine(460 - 100 * t, t)) * (0.7f + 0.3f * Sine(7, t)) * 0.45f * MathF.Min(1, t * 9) * Fade(t, 1f));
+            _creak = Make(0.45f, t => Square(48 + 70 * t + 9 * Sine(5, t), t) * _low.Next(0.5f) * 0.9f * MathF.Min(1, t * 12) * Fade(t, 0.45f));
             _chime = Make(1.1f, t => Bell(523.25f, t) * 0.5f);
             _lost = Make(1.6f, t => (Bell(311.13f, t) + (t > 0.28f ? Bell(261.63f, t - 0.28f) : 0) + (t > 0.62f ? Bell(196f, t - 0.62f) : 0)) * 0.42f);
             _won = Make(3.2f, t => {
@@ -31,14 +43,24 @@ namespace GameProject {
 
         public void Tick() => Play(_tick, 0.5f, 0.1f);
         public void Thud(float pitch = 0f) => Play(_thud, 0.8f, 0.05f, pitch);
-        public void Nope() => Play(_nope, 0.5f, 0.03f);
-        public void Pop() => Play(_pop, 0.45f, 0.15f);
+        public void Pop(float pitch = 0f) => Play(_pop, 0.45f, 0.1f, pitch);
+        public void Boing(float pitch = 0f) => Play(_boing, 0.5f, 0.05f, pitch);
+        public void Sizzle() => Play(_sizzle, 0.6f, 0.05f);
+        public void Buzz(float pitch = 0f) => Play(_buzz, 0.5f, 0.05f, pitch);
+        public void Roar() => Play(_roar, 0.9f, 0.05f);
+        public void Quack() => Play(_quack, 0.5f, 0.05f);
         public void Boom() => Play(_boom, 1f, 0.05f);
         public void Splash() => Play(_splash, 0.8f, 0.08f);
         public void Rain() => Play(_rain, 0.7f, 0.08f);
         public void Zap() => Play(_zap, 0.8f, 0.05f);
+        public void Spark() => Play(_zap, 0.35f, 0.05f, 0.9f);
         public void Shine() => Play(_shine, 0.7f, 0f);
         public void Whoosh() => Play(_whoosh, 0.8f, 0.08f);
+        public void Bong() => Play(_bong, 0.8f, 0f);
+        public void Meow(float pitch = 0f) => Play(_meow, 0.6f, 0.08f, pitch);
+        public void Shriek(float pitch = 0f) => Play(_shriek, 0.45f, 0.05f, pitch);
+        public void Boo() => Play(_boo, 0.8f, 0.03f);
+        public void Creak() => Play(_creak, 0.6f, 0.08f);
         public void Lost() => Play(_lost, 0.7f, 0f);
         public void Won() => Play(_won, 0.9f, 0f);
         /// <summary>One note per age, so a run that lasts climbs up the scale.</summary>
@@ -93,6 +115,6 @@ namespace GameProject {
 
         private readonly Noise _low = new(1);
         private readonly Noise _low2 = new(2);
-        private readonly SoundEffect _tick, _thud, _nope, _pop, _boom, _splash, _rain, _zap, _shine, _whoosh, _chime, _lost, _won;
+        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _chime, _lost, _won;
     }
 }

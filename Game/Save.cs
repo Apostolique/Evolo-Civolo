@@ -5,18 +5,30 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace GameProject {
-    /// <summary>The run in progress, the one before it, and the endings found so far.</summary>
-    public class Save {
-        public List<Move> Moves { get; set; } = [];
-        public List<Move> LastMoves { get; set; } = [];
-        public int LastFatal { get; set; } = -1;
-        public List<Ending> Endings { get; set; } = [];
-        public bool Muted { get; set; }
+    public enum Place { Planet, House, Map }
 
-        public bool Has(Ending ending) => Endings.Contains(ending);
-        public void Add(Ending ending) {
+    /// <summary>For one level, the run in progress, the one before it, and the endings found so far.</summary>
+    public class Progress<TMove, TEnding> where TEnding : struct, Enum {
+        public List<TMove> Moves { get; set; } = [];
+        public List<TMove> LastMoves { get; set; } = [];
+        public int LastFatal { get; set; } = -1;
+        public List<TEnding> Endings { get; set; } = [];
+        /// <summary>The shortest run that led to each ending.</summary>
+        public Dictionary<TEnding, List<TMove>> Runs { get; set; } = [];
+
+        public bool Has(TEnding ending) => Endings.Contains(ending);
+        public void Add(TEnding ending, IReadOnlyList<TMove> moves) {
             if (!Has(ending)) Endings.Add(ending);
+            if (!Runs.TryGetValue(ending, out List<TMove> best) || moves.Count < best.Count) Runs[ending] = [.. moves];
         }
+    }
+
+    /// <summary>What the game remembers. The planet's progress is right in it, and the other levels each get their own part.</summary>
+    public class Save : Progress<Move, Ending> {
+        public Progress<Prank, HouseEnding> House { get; set; } = new();
+        /// <summary>Where the player was the last time.</summary>
+        public Place Place { get; set; }
+        public bool Muted { get; set; }
 
         public static Save Read() {
             try {

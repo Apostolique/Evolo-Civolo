@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Apos.Shapes;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
@@ -8,20 +7,10 @@ namespace GameProject {
     /// What's on screen. The rules live in <see cref="World"/>. This plays each move out, then catches up with
     /// what the rules said happened.
     /// </summary>
-    public partial class Scene {
-        public const float Width = 1080f;
-        public const float MinHeight = 1920f;
+    public partial class Scene : Stage<Move, Ending> {
         private const float _radius = 300f;
-        private const float _quarter = MathF.PI / 2f;
 
-        public Scene(ShapeBatch sb, ShapeFont font, Sounds sounds, Save save) {
-            _pen = new Pen(sb);
-            _art = new Sprites(_pen);
-            _font = font;
-            _sounds = sounds;
-            _save = save;
-            _sounds.Muted = save.Muted;
-
+        public Scene(Kit kit) : base(kit, kit.Save) {
             var random = new Random(4);
             for (int i = 0; i < _stars.Length; i++) {
                 float a = random.NextSingle() * MathF.Tau;
@@ -30,17 +19,26 @@ namespace GameProject {
             }
 
             _story = new Story(_solver);
-            foreach (Move move in save.Moves) _story.TryDo(move, out _);
-            _announced = _story.Ending;
+            ResetBurrows();
+            foreach (Move move in _progress.Moves) {
+                World old = _story.World;
+                if (_story.TryDo(move, out _)) Burrow(old, _story.World, true);
+            }
+            for (World old = _story.World; _story.GoOn(out _, out _); old = _story.World) Burrow(old, _story.World, true);
+            Remember(_story.Ending);
             Snap(_story.World);
             Resize(MinHeight);
         }
 
         public Story Story => _story;
-        /// <summary>Whether something is moving that needs every frame it can get.</summary>
-        public bool Busy => _act != null || _grab != Grab.None || _calm < 1.2f;
+        public override bool Busy => _act != null || _grab != Grab.None || _calm < 1.2f;
 
-        public void Resize(float height) {
+        public override void Enter() {
+            base.Enter();
+            _calm = 0f;
+            _planet.Pop();
+        }
+        public override void Resize(float height) {
             _height = height;
             _center = new Vector2(Width / 2f, height * 0.54f);
             _comet.Set(CometHome);
@@ -49,13 +47,16 @@ namespace GameProject {
             _skyIsOld = true;
         }
 
-        public void Update(float dt) {
+        public override void Update(float dt) {
             _time += dt;
             _calm += dt;
 
             UpdateHands(dt);
             UpdateAct(dt);
+            UpdateSkit();
+            UpdateAsk(dt);
             UpdateMotion(dt);
+            UpdateBurrows(dt);
             Smolder(dt);
             _particles.Update(dt, _center);
         }
@@ -64,28 +65,28 @@ namespace GameProject {
             if (_act != null) return false;
 
             var move = new Move(power, site);
-            if (!_story.TryDo(move, out World hit)) {
-                Shrug();
-                return false;
-            }
+            World was = _story.World;
+            if (!_story.TryDo(move, out World hit)) return false;
 
-            _act = new Act { Move = move, From = from, Hit = hit, Next = _story.World };
+            _act = new Act(move, from, was, hit, _story.World, Rest);
+            _act.Take = NextTake(_act.First);
             _calm = 0f;
+            _askNext = Toy.None;
             Persist();
 
+            if (hit.Won) {
+                _sounds.Boom();
+                // The rocket leaves from the top.
+                _spinTarget = MathF.Round(_spin / MathF.Tau) * MathF.Tau;
+            }
             switch (power) {
-                case Power.Erupt when hit.Won:
-                    _sounds.Boom();
-                    // The rocket leaves from the top.
-                    _spinTarget = MathF.Round(_spin / MathF.Tau) * MathF.Tau;
-                    break;
                 case Power.Sun:
                     _sounds.Shine();
                     break;
                 case Power.Rain:
                     _sounds.Rain();
                     break;
-                case Power.Lightning:
+                case Power.Lightning when was.Stormy:
                     _sounds.Zap();
                     _flash = 1f;
                     MakeBolt(CloudHome, SiteTop(site, 0f));
@@ -99,21 +100,31 @@ namespace GameProject {
             return true;
         }
 
-        private void Shrug() {
-            _sounds.Nope();
-            _shrug = 1f;
-            _calm = 0f;
+        /// <summary>How long to look at the planet after a move. It's longer right before the card comes up.</summary>
+        private float Rest => _story.Ending is null or Ending.Civolo ? 0f : _story.Next != null ? 0.3f : 1f;
+
+        /// <summary>The run is over, but the planet isn't always done.</summary>
+        private bool GoOn(bool rush) {
+            World was = _story.World;
+            if (!_story.GoOn(out Move move, out World hit)) return false;
+
+            _act = new Act(move, _center, was, hit, _story.World, Rest) { Alone = true, Rush = rush };
+            // Turn it the short way, so what happens is on top.
+            _spinVelocity = 0f;
+            float to = -(int)move.Site * _quarter;
+            _spinTarget = to + MathF.Round((_spin - to) / MathF.Tau) * MathF.Tau;
+            if (move.Power == Power.Sun) _sounds.Shine();
+            return true;
         }
 
         private void UpdateAct(float dt) {
             if (_act == null) return;
 
             Act act = _act;
-            act.Time += dt;
+            act.Time += act.Rush ? dt * 3f : dt;
             _calm = 0f;
-            var (hitAt, nextAt, endAt) = Timing(act);
 
-            if (act.Move.Power == Power.Rain && act.Time < 0.75f) {
+            if (act.Move.Power == Power.Rain && act.Time < (act.First is Skit.Umbrella or Skit.Duck ? 1.7f : 0.75f)) {
                 for (int i = 0; i < Times(90f, dt); i++) {
                     Vector2 from = _cloudAt.Position + new Vector2(Particles.Range(-80, 80), 30);
                     Vector2 to = SiteAt(act.Move.Site, Particles.Range(-110, 110), 0).Origin;
@@ -140,24 +151,24 @@ namespace GameProject {
                 }
             }
 
-            if (!act.HasHit && act.Time >= hitAt) {
+            if (!act.HasHit && act.Time >= act.HitAt) {
                 act.HasHit = true;
                 Land(act);
-                Adopt(act.Hit);
+                Adopt(act.Hit, act.First);
             }
-            if (!act.HasAged && act.Time >= nextAt) {
+            if (!act.HasAged && act.Time >= act.NextAt) {
                 act.HasAged = true;
-                Adopt(act.Next);
-                if (!act.Hit.Won) _sounds.Chime(_story.Moves.Count - 1);
+                Adopt(act.Next, act.Second);
+                if (!act.Hit.Won && !act.Alone) _sounds.Chime(_story.Moves.Count - 1);
             }
-            if (act.Time >= endAt) {
+            if (act.Time >= act.EndAt) {
                 _act = null;
-                Announce();
+                if (!GoOn(act.Rush)) Announce();
             }
         }
 
-        private static (float Hit, float Next, float End) Timing(Act act) => act.Move.Power switch {
-            Power.Erupt when act.Hit.Won => (_flightEnd, _flightEnd + 0.1f, _flightEnd + 0.6f),
+        private static (float Hit, float Next, float End) Timing(Move move, bool won) => move.Power switch {
+            _ when won => (_flightEnd, _flightEnd + 0.1f, _flightEnd + 0.6f),
             Power.Erupt => (0.2f, 0.95f, 1.1f),
             Power.Comet => (0.28f, 0.9f, 1f),
             Power.Boulder => (0.28f, 0.8f, 0.9f),
@@ -165,29 +176,21 @@ namespace GameProject {
             Power.Rain => (0.5f, 0.95f, 1.05f),
             Power.Lightning => (0.06f, 0.6f, 0.7f),
             Power.Moon => (0.9f, 1.5f, 1.6f),
+            Power.None => (0f, 0.9f, 1.2f),
             _ => (0f, 0.55f, 0.65f),
         };
 
         // The moment a move touches the planet.
         private void Land(Act act) {
             Vector2 at = SiteTop(act.Move.Site, 0f);
+            if (Blows(act.Was, act.Hit, act.Move) && !act.Hit.Won) Blow();
             switch (act.Move.Power) {
-                case Power.Erupt when act.Hit.Won:
+                case Power.Erupt or Power.Lightning when act.Hit.Won:
                     for (int i = 0; i < 6; i++) {
                         Color c = i % 3 == 0 ? Palette.LavaHot : i % 3 == 1 ? Palette.WaterLight : Palette.Hex(0xFF7FA5);
                         _particles.Burst(_moon.Position, 14, 700f, 1.6f, 11f, c);
                     }
                     _sounds.Won();
-                    break;
-                case Power.Erupt:
-                    Vector2 mouth = SiteTop(Site.Volcano, 125f);
-                    Vector2 up = Vector2.Normalize(mouth - _center);
-                    for (int i = 0; i < 70; i++) {
-                        Vector2 v = Rotate(up, Particles.Range(-0.6f, 0.6f)) * Particles.Range(400f, 1050f);
-                        _particles.Add(mouth, v, Particles.Range(0.8f, 1.5f), Particles.Range(8f, 22f), i % 3 == 0 ? Palette.LavaHot : Palette.Lava, 1500f);
-                    }
-                    _sounds.Boom();
-                    _shake = 22f;
                     break;
                 case Power.Comet:
                     _particles.Burst(at, 46, 650f, 0.9f, 13f, Palette.WaterLight, 900f);
@@ -200,6 +203,12 @@ namespace GameProject {
                     if (act.Move.Site == Site.Lake) _sounds.Splash();
                     else _sounds.Thud(-0.4f);
                     _shake = 14f;
+                    break;
+                case Power.Lightning when !act.Was.Stormy:
+                    _sounds.Spark();
+                    MakeBolt(CloudHome, SiteTop(act.Move.Site, 0f));
+                    _particles.Burst(_cloudAt.Position, 18, 320f, 0.8f, 20f, new Color(Palette.Cream, 0.8f), grow: 12f);
+                    _particles.Burst(at, 8, 260f, 0.4f, 6f, Palette.LavaHot, 300f);
                     break;
                 case Power.Lightning:
                     _particles.Burst(at, 24, 560f, 0.5f, 8f, Palette.LavaHot, 300f);
@@ -217,7 +226,7 @@ namespace GameProject {
                 case Power.River:
                     _sounds.Splash();
                     break;
-                case Power.Sun when _shown.Lake > act.Hit.Lake:
+                case Power.Sun when act.Hit.Cloud > _shown.Cloud:
                     for (int i = 0; i < 16; i++) {
                         Vector2 from = SiteAt(Site.Lake, Particles.Range(-90f, 90f), -20f).Origin;
                         _particles.Add(from, (CloudHome - from) * Particles.Range(0.8f, 1.2f), Particles.Range(0.6f, 0.9f), 12f, new Color(Palette.Cream, 0.6f), grow: 16f);
@@ -226,40 +235,39 @@ namespace GameProject {
             }
         }
 
+        private void Blow() {
+            Vector2 mouth = SiteTop(Site.Volcano, 125f);
+            Vector2 up = Vector2.Normalize(mouth - _center);
+            for (int i = 0; i < 70; i++) {
+                Vector2 v = Rotate(up, Particles.Range(-0.6f, 0.6f)) * Particles.Range(400f, 1050f);
+                _particles.Add(mouth, v, Particles.Range(0.8f, 1.5f), Particles.Range(8f, 22f), i % 3 == 0 ? Palette.LavaHot : Palette.Lava, 1500f);
+            }
+            _sounds.Boom();
+            _shake = 22f;
+        }
+
         private void Announce() {
             if (_story.Ending is not Ending ending || ending == _announced) return;
 
-            _announced = ending;
-            _isNew = !_save.Has(ending);
-            _save.Add(ending);
-            Persist();
-            _card.Pop();
-            if (ending != Ending.Civolo) _sounds.Lost();
+            Announce(ending);
         }
 
         private void Restart() {
-            _save.LastMoves = [.. _story.Moves];
-            _save.LastFatal = _story.Fatal;
+            PutAway(_story.Ending);
             _story = new Story(_solver);
-            _announced = null;
             _act = null;
-            _picked = null;
             Persist();
 
+            _zoom.Set(0f);
             _particles.Burst(_center, 50, 900f, 0.8f, 18f, _era.Sky1);
             _sounds.Whoosh();
+            ResetBurrows();
             Snap(_story.World);
             Resize(_height);
             _planet.Pop();
             _spin = 0f;
             _spinTarget = 0f;
             _spinVelocity = 0f;
-        }
-
-        private void Persist() {
-            _save.Moves = [.. _story.Moves];
-            _save.Muted = _sounds.Muted;
-            _save.Write();
         }
 
         /// <summary>Shows a world right away, with nothing growing in.</summary>
@@ -287,18 +295,23 @@ namespace GameProject {
             _skyIsOld = true;
         }
 
-        /// <summary>Goes to a new world, and pops in whatever wasn't there.</summary>
-        private void Adopt(World w) {
+        /// <summary>Goes to a new world, and pops in whatever wasn't there unless a skit takes care of it.</summary>
+        private void Adopt(World w, Skit skit) {
             World old = _shown;
             _shown = w;
             Aim(w);
+            Burrow(old, w, false);
 
             bool popped = false;
             if (w.Ground != old.Ground) Pop(ref _ground, SiteTop(Site.Plain, 20f), PatchColor(w.Ground));
-            if (w.Folk != old.Folk && w.Folk != Folk.None) Pop(ref _folk, SiteTop(Site.Plain, 50f), Palette.Cream);
-            if (w.Town != old.Town && w.Town != Town.None) Pop(ref _town, SiteTop(Site.Plain, 60f), Palette.LavaHot);
-            if (w.Life != old.Life && w.Life != Life.None) Pop(ref _life, SiteTop(Site.Lake, -30f), Palette.Hex(0xB9F56A));
-            if (w.Boulder != old.Boulder) _boulder.Pop();
+            if (HidesFolk(skit)) _folk.Set(1f);
+            else if (w.Folk != old.Folk && w.Folk != Folk.None) Pop(ref _folk, SiteTop(Site.Plain, 50f), Palette.Cream);
+            if (StagesTown(skit)) _town.Set(1f);
+            else if (w.Town != old.Town && w.Town != Town.None) Pop(ref _town, SiteTop(Site.Plain, 60f), Palette.LavaHot);
+            if (HidesLife(skit)) _life.Set(1f);
+            else if (w.Life != old.Life && w.Life != Life.None) Pop(ref _life, SiteTop(Site.Lake, -30f), Palette.Hex(0xB9F56A));
+            if (HidesBoulder(skit)) _boulder.Set(1f);
+            else if (w.Boulder != old.Boulder) _boulder.Pop();
             if (popped) _sounds.Pop();
 
             Era to = Palette.EraOf(w);
@@ -345,7 +358,8 @@ namespace GameProject {
             _squash.Update(dt, 300f, 12f);
             _asleep.Target = _announced is not null and not Ending.Civolo ? 1f : 0f;
             _asleep.Update(dt, 20f, 9f);
-            if (_asleep.Moving || _planet.Moving) _skyIsOld = true;
+            _zoom.Update(dt, 70f, 15f);
+            if (_asleep.Moving || _planet.Moving || _zoom.Moving || _zoom.Value > 0f) _skyIsOld = true;
 
             _patch = Color.Lerp(_patch, PatchColor(_shown.Ground), 1f - MathF.Exp(-7f * dt));
             if (_eraTime < 1f) {
@@ -356,7 +370,6 @@ namespace GameProject {
 
             _shake *= MathF.Exp(-6f * dt);
             _flash = MathF.Max(0f, _flash - dt * 4f);
-            _shrug = MathF.Max(0f, _shrug - dt * 2.5f);
 
             if (_grab != Grab.Spin) {
                 float to = (_spinTarget - _spin) * 90f;
@@ -388,10 +401,6 @@ namespace GameProject {
                     _particles.Add(f.Origin, off * Particles.Range(140f, 240f), 1.1f, 8f, i % 2 == 0 ? Palette.Water : Palette.WaterLight, 160f);
                 }
             }
-        }
-        private static int Times(float perSecond, float dt) {
-            float n = perSecond * dt;
-            return (int)n + (Random.Shared.NextSingle() < n - (int)n ? 1 : 0);
         }
 
         private float SiteAngle(Site site) => -_quarter + _spin + (int)site * _quarter;
@@ -457,10 +466,32 @@ namespace GameProject {
         };
 
         private class Act {
-            public Move Move;
-            public World Hit, Next;
+            /// <param name="rest">How long to look at the planet once everything is done.</param>
+            public Act(Move move, Vector2 from, World was, World hit, World next, float rest) {
+                (Move, From, Was, Hit, Next) = (move, from, was, hit, next);
+                Lead = LeadOf(was, hit, move);
+                First = FirstOf(was, hit, move);
+                Second = SecondOf(hit, next);
+
+                // The skits push back whatever comes after them.
+                var (hitAt, nextAt, endAt) = Timing(move, hit.Won);
+                HitAt = hitAt + Length(Lead);
+                NextAt = MathF.Max(nextAt + Length(Lead), HitAt + Length(First));
+                EndAt = NextAt + MathF.Max(endAt - nextAt, Length(Second)) + rest;
+            }
+
+            public readonly Move Move;
+            public readonly World Was, Hit, Next;
+            public readonly Skit Lead, First, Second;
+            public readonly float HitAt, NextAt, EndAt;
             public Vector2 From;
             public float Time, Angle;
+            /// <summary>Which version of the first skit it plays.</summary>
+            public int Take;
+            /// <summary>Someone who doesn't want to watch touched the screen.</summary>
+            public bool Rush;
+            /// <summary>The planet does this by itself.</summary>
+            public bool Alone;
             public bool HasHit, HasAged, Launched;
         }
 
@@ -484,11 +515,6 @@ namespace GameProject {
 
         private const float _flightEnd = 3.6f;
 
-        private readonly Pen _pen;
-        private readonly Sprites _art;
-        private readonly ShapeFont _font;
-        private readonly Sounds _sounds;
-        private readonly Save _save;
         private readonly Solver _solver = new();
         private readonly Particles _particles = new();
         private readonly Vector3[] _stars = new Vector3[90];
@@ -497,24 +523,19 @@ namespace GameProject {
         private Story _story;
         private World _shown;
         private Act _act;
-        private Ending? _announced;
-        private bool _isNew;
-        private Ending? _picked;
 
-        private float _height;
         private Vector2 _center;
-        private float _time, _calm;
-        private float _shake, _flash, _shrug;
+        private float _calm;
+        private float _shake, _flash;
         private float _spin, _spinTarget, _spinVelocity;
         private float _orbit = MathF.PI * 1.25f;
         private Drifter _comet, _moon, _cloudAt, _rock;
 
         private Spring _lake, _cloud, _dark, _heat, _ice, _river, _magma1, _magma2;
-        private Spring _ground, _folk, _town, _life, _boulder, _planet, _card, _asleep;
+        private Spring _ground, _folk, _town, _life, _boulder, _planet, _asleep;
         private Spring _squash = new(1f);
         private Color _patch;
         private Era _era, _eraFrom, _eraTo;
         private float _eraTime;
-        private bool _skyIsOld;
     }
 }

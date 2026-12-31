@@ -3,21 +3,21 @@ using System.Collections.Generic;
 
 namespace GameProject {
     public enum Site { Volcano, Plain, Lake, Hill }
-    public enum Power { Erupt, Comet, Sun, Rain, Lightning, Moon, River, Boulder }
+    public enum Power { Erupt, Comet, Sun, Rain, Lightning, Moon, River, Boulder, None }
     public enum Ground { Rock, Lava, Soil, Grass, Forest, Fire, Swamp, Desert, Obsidian, Crater }
     public enum Life { None, Cells, Fish }
     public enum Folk { None, Newt, Dino, Ape, Human, Bones }
     public enum Town { None, Camp, Village, City, Bright }
-    public enum Boulder { Hill, Tower, Henge, Cork, Sunk, Fallen, Dust }
+    public enum Boulder { Hill, Tower, Henge, Cork, Sunk, Fallen, Dust, Gone }
 
     /// <summary>One thing the player did. The site only matters for the powers that aim at one.</summary>
     public readonly record struct Move(Power Power, Site Site);
 
     /// <summary>
-    /// The whole planet. Every move that changes something also makes it one age older, so whatever is
+    /// The whole planet. Every move makes it one age older, even one that does nothing else, so whatever is
     /// already there gets a chance to grow, cool down, leak or starve.
     /// </summary>
-    public readonly record struct World {
+    public readonly record struct World : IPuzzle<World, Move> {
         public const int MaxMagma = 2;
         public const int MaxHeat = 3;
         public const int MaxLake = 6;
@@ -44,9 +44,9 @@ namespace GameProject {
         public bool Leaking => River && Town < Town.Village && Lake > 0;
         public bool Stormy => Cloud == MaxCloud;
 
-        public static readonly Move[] Moves = AllMoves();
+        public static Move[] Moves { get; } = AllMoves();
 
-        /// <summary>Does the move. Returns false when it wouldn't change anything, and no time goes by.</summary>
+        /// <summary>Does the move. Returns false when what you'd grab for it isn't there, and no time goes by.</summary>
         public bool TryDo(Move move, out World next) => TryDo(move, out _, out next);
 
         /// <summary>Same, with the planet right after the move, before it gets older.</summary>
@@ -56,23 +56,22 @@ namespace GameProject {
             if (Won || !CanUse(move.Power)) return false;
 
             hit = Apply(move);
-            if (hit == this) return false;
-
             next = hit.Won ? hit : hit.Age(this);
             return true;
         }
 
         /// <summary>Whether the thing you'd grab for this power is there and ready.</summary>
         public bool CanUse(Power power) => power switch {
-            Power.Erupt => Magma > 0 && Boulder != Boulder.Cork,
+            Power.Erupt => Magma > 0,
             Power.Comet => Comet,
-            Power.Sun => !Stormy,
+            Power.Sun => true,
             Power.Rain => Cloud > 0,
-            Power.Lightning => Stormy,
+            Power.Lightning => Cloud > 0,
             Power.Moon => !Moon,
             Power.River => Lake > 0 && !Ice && !River,
             Power.Boulder => Boulder == Boulder.Hill,
-            _ => false,
+            // Time can always go by.
+            _ => true,
         };
 
         public ulong Key() {
@@ -80,7 +79,7 @@ namespace GameProject {
             void Add(int value, int size) => k = k * (ulong)size + (ulong)value;
             Add(Magma, 3); Add(Heat, 4); Add(Lake, 7); Add(Cloud, 3);
             Add(Ice ? 1 : 0, 2); Add(Comet ? 1 : 0, 2); Add(Moon ? 1 : 0, 2); Add(River ? 1 : 0, 2); Add(Won ? 1 : 0, 2);
-            Add((int)Ground, 10); Add((int)Life, 3); Add((int)Folk, 6); Add((int)Town, 5); Add((int)Boulder, 7);
+            Add((int)Ground, 10); Add((int)Life, 3); Add((int)Folk, 6); Add((int)Town, 5); Add((int)Boulder, 8);
             return k;
         }
 
@@ -107,7 +106,11 @@ namespace GameProject {
                 Ground = Ground.Lava,
                 Folk = Folk == Folk.None ? Folk.None : Folk.Bones,
                 Town = Town.None,
-                Boulder = Boulder is Boulder.Tower or Boulder.Henge ? Boulder.Fallen : Boulder,
+                Boulder = Boulder switch {
+                    Boulder.Tower or Boulder.Henge => Boulder.Fallen,
+                    Boulder.Cork => Boulder.Gone,
+                    _ => Boulder,
+                },
             };
         }
 
@@ -123,6 +126,8 @@ namespace GameProject {
         }
 
         private World Shine(Site site) {
+            // The storm is in the way, so it takes the heat and half of it is gone.
+            if (Stormy) return this with { Cloud = Cloud - 1 };
             if (site == Site.Lake) {
                 if (Ice) return this with { Ice = false };
                 if (Lake > 0) return this with { Lake = Lake - 1, Cloud = Cloud + 1 };
@@ -130,7 +135,8 @@ namespace GameProject {
             }
             if (site != Site.Plain) return this;
 
-            if (Town == Town.Village) return this with { Town = Town.Camp };
+            // The river keeps the fields wet for as long as there's water in it.
+            if (Town == Town.Village) return Lake > 0 ? this with { Lake = Lake - 1 } : this with { Town = Town.Camp };
             if (Town != Town.None) return this;
             return Ground switch {
                 Ground.Swamp => this with { Ground = Ground.Forest },
@@ -159,6 +165,9 @@ namespace GameProject {
         }
 
         private World Strike(Site site) {
+            // A small cloud only has a spark in it, and that's the end of the cloud.
+            if (!Stormy) return this with { Cloud = 0 };
+
             switch (site) {
                 case Site.Volcano:
                     return CanUse(Power.Erupt) ? Erupt() : this;
@@ -170,7 +179,7 @@ namespace GameProject {
             }
 
             if (Town == Town.City) return this with { Town = Town.Bright };
-            if (Town == Town.Bright) return this;
+            if (Town == Town.Bright) return this with { Town = Town.City };
             if (Town != Town.None) {
                 return this with { Town = Town.None, Folk = Folk.Bones, Ground = Ground.Soil };
             }
@@ -181,7 +190,13 @@ namespace GameProject {
             if (Ground == Ground.Grass) {
                 return this with { Ground = Ground.Soil, Folk = Folk == Folk.None ? Folk.None : Folk.Bones };
             }
-            return this;
+            return Ground switch {
+                // Swamp gas.
+                Ground.Swamp => this with { Ground = Ground.Fire, Folk = Folk == Folk.None ? Folk.None : Folk.Bones },
+                Ground.Desert => this with { Ground = Ground.Obsidian },
+                Ground.Obsidian => this with { Ground = Ground.Rock },
+                _ => this,
+            };
         }
 
         private World Tide() {
@@ -202,7 +217,6 @@ namespace GameProject {
 
         private World DropBoulder(Site site) {
             switch (site) {
-                case Site.Hill: return this;
                 case Site.Volcano: return this with { Boulder = Boulder.Cork };
                 case Site.Lake: return this with { Boulder = Boulder.Sunk };
             }
@@ -260,6 +274,8 @@ namespace GameProject {
             foreach (Power p in new[] { Power.Comet, Power.Sun, Power.Rain, Power.Lightning, Power.Boulder }) {
                 foreach (Site s in Enum.GetValues<Site>()) moves.Add(new Move(p, s));
             }
+            // That's where it already is.
+            moves.Remove(new Move(Power.Boulder, Site.Hill));
             return [.. moves];
         }
     }

@@ -1,12 +1,24 @@
 # Evolo Civolo
 
-A small puzzle game for Android. You get a bare planet, a volcano, and a sky full of things to grab. Do the right things in the right order and it ends up with a city that can leave.
+A small puzzle game for Android. Every level fits on one screen, with things to grab, people who react to them, and a lot of ways for it to go wrong.
 
-Everything you do makes the planet a bit older, so whatever is already there grows, cools down, leaks or starves. Water and magma run out. Most orders end badly, and there are 15 ways for a planet to end up.
+## Levels
+
+### Bare Planet
+
+You get a bare planet, a volcano, and a sky full of things to grab. Do the right things in the right order and it ends up with a city that can leave.
+
+Everything you do makes the planet a bit older, so whatever is already there grows, cools down, leaks or starves. Water and magma run out. Every move counts, even the ones that only fry an egg, so a planet can also run out of time. Most orders end badly, and there are 15 ways for a planet to end up. The run is over as soon as it can only end badly, unless nothing has happened on the planet yet. Then you get a few more moves. Some planets still have something to do before the ending comes up, like a volcano with a rock stuck in it.
+
+### Full House
+
+You're haunting a house and you want everyone out before sunrise. Every move is an hour. Between moves, the people and the cat do things by themselves. Grandpa shuts the door when it's open, and the cat goes back to its cheese. There are 10 ways for the night to end.
 
 ## Controls
 
-Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. Hold the arrow to start over.
+Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. If you wait a bit, things take turns showing how they move. Touch the screen during an animation to speed it up. Hold the arrow to start over.
+
+Tap an ending on a level's title screen to see the moves that led to it. The planet in the top right corner goes to the map, where you can pick another level.
 
 On desktop, the mouse does the same thing as a finger.
 
@@ -27,15 +39,18 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 
 ## How it's made
 
-* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, and `Solver` knows if a planet can still make it to the good ending.
-* `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes).
+* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, and `House` is the whole house. `Solver` works on both and knows if the good ending can still be reached.
+* `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes). `Stage` has what every level shares: the moves at the bottom, the medals, and the card at the end.
+* The planet is in `Scene`. The little scenes that play when a move meets something on the planet are in `Scene.Skits.cs`. The ones for moves that don't change anything have a few versions each, in `Scene.Takes.cs`. The people who dig tunnels while you play are in `Scene.Burrows.cs`.
+* The house is in `HouseStage`. `HouseStage.Skits.cs` has a small script for each move that walks everyone around.
+* To add a level, write its rules as an `IPuzzle`, draw it in a class that inherits from `Stage<TMove, TEnding>`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
 * `Game/Audio` makes the sounds from scratch when the game loads.
 
 To save the battery, the game runs at 60 fps while something is happening, 30 fps when nobody touches it, then 15 fps, and it stops drawing after a minute and a half.
 
 ## Test
 
-The tests solve the game. They check that the good ending can be reached, that every bad one can be found, and that playing at random never works.
+The tests solve the game. For each level, they check that the good ending can be reached, that every bad one can be found, that every run ends, and that playing at random almost never works.
 
 ```
 dotnet test Tests

@@ -1,0 +1,161 @@
+using System;
+using Apos.Shapes;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    /// <summary>Every level is a small planet. Tap one to go there.</summary>
+    public class MapStage : Stage {
+        public MapStage(Kit kit) : base(kit) {
+            _set = new HouseSprites(_pen, _art);
+
+            var random = new Random(11);
+            for (int i = 0; i < _stars.Length; i++) {
+                _stars[i] = new Vector3(random.NextSingle() * 3000f - 960f, random.NextSingle() * 2600f, 1.5f + random.NextSingle() * 3.5f);
+            }
+            _levels = [
+                new Level(Place.Planet, "Bare Planet", "Grow a city that can leave.", -190f, () => kit.Save.Endings.Count, Endings.Count, () => kit.Save.Has(Ending.Civolo), Planet),
+                new Level(Place.House, "Full House", "Get everyone out before sunrise.", 190f, () => kit.Save.House.Endings.Count, HouseEndings.Count, () => kit.Save.House.Has(HouseEnding.Boo), House),
+            ];
+        }
+
+        public override bool Busy => _pressed >= 0 || _pop.Moving || _calm < 1.2f;
+
+        public override void Enter() {
+            base.Enter();
+            _calm = 0f;
+            _pressed = -1;
+            _pop.Pop();
+        }
+        public override void Resize(float height) {
+            _height = height;
+            _skyIsOld = true;
+        }
+
+        public override void Update(float dt) {
+            _time += dt;
+            _calm += dt;
+            _pop.Update(dt, 130f, 14f);
+
+            if (_press.Pressed()) {
+                _calm = 0f;
+                if (PressSound()) return;
+                for (int i = 0; i < _levels.Length; i++) {
+                    if (!On(i)) continue;
+                    _pressed = i;
+                    _sounds.Tick();
+                }
+            } else if (_pressed >= 0 && !_press.Held()) {
+                if (On(_pressed)) {
+                    Next = _levels[_pressed].Place;
+                    _sounds.Whoosh();
+                }
+                _pressed = -1;
+                _calm = 0f;
+            }
+        }
+
+        public override void DrawSky(Matrix view) {
+            _skyIsOld = false;
+            Era sky = Palette.City;
+            _pen.Sb.Begin(view);
+            _pen.F = new Frame(new Vector2(Width / 2f, _height * 0.55f));
+            _pen.Alpha = 1f;
+            _pen.Circle(0, 0, 4000f, sky.Sky4);
+            _pen.Oval(0, 0, 900f, 1200f, Color.Lerp(sky.Sky4, sky.Sky3, 0.5f));
+            _pen.Oval(0, 0, 640f, 940f, sky.Sky3);
+            foreach (Vector3 s in _stars) _pen.Sb.FillCircle(new Vector2(s.X, s.Y), s.Z, new Color(Palette.Cream, 0.55f));
+            _pen.Sb.End();
+        }
+
+        public override void Draw(Matrix view) {
+            _pen.Alpha = 1f;
+            _pen.Sb.Begin(view);
+            Centered("EVOLO CIVOLO", Width / 2f + 5f, _height * 0.1f + 49f, 124f, 940f, Palette.Ink);
+            Centered("EVOLO CIVOLO", Width / 2f, _height * 0.1f + 40f, 124f, 940f, Palette.Hex(0xFFD23F));
+
+            // The way from one to the next.
+            for (int i = 1; i < _levels.Length; i++) {
+                float side = MathF.Sign(_levels[i].Side - _levels[i - 1].Side);
+                Vector2 a = At(i - 1) + new Vector2(side * 260f, 40f), b = At(i) + new Vector2(side * 20f, -390f);
+                _pen.Sb.FillLine(a, b, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
+            }
+            for (int i = 0; i < _levels.Length; i++) DrawLevel(i);
+            DrawSoundButton();
+            _pen.Sb.End();
+        }
+
+        private void DrawLevel(int i) {
+            Level level = _levels[i];
+            float size = _pop.Value * (_pressed == i && On(i) ? 0.94f : 1f);
+            if (size < 0.01f) return;
+            Vector2 at = At(i) + new Vector2(0f, MathF.Sin(_time * 1.1f + i * 2f) * 8f);
+
+            _pen.F = new Frame(at, 0f, size);
+            Outline(level.Draw);
+            level.Draw();
+
+            Text(level.Name, 40f, 76f, Palette.Cream);
+            Text(level.Goal, 124f, 40f, Palette.Hex(0xC9C6F2));
+            string found = $"{level.Found()} / {level.Count}";
+            float w = _font.MeasureString(found, 44f).X;
+            float x = MathHelper.Clamp(at.X, 340f, Width - 340f);
+            _pen.Sb.DrawString(_font, found, new Vector2(x - w * 0.5f + 24f, at.Y + _radius + 178f), 44f, level.Won() ? Palette.Hex(0xFFD23F) : Palette.Cream);
+            _pen.F = new Frame(new Vector2(x - w * 0.5f - 12f, at.Y + _radius + 203f));
+            _pen.Circle(0, 0, 21, level.Won() ? Palette.Hex(0xFFD23F) : new Color(Palette.Cream, 0.5f));
+            _pen.Circle(0, 0, 15, Palette.City.Sky2);
+            if (level.Won()) _pen.Sb.FillStar(_pen.F.Origin, 5, 12f, 6f, Palette.Hex(0xFFD23F), 1f);
+
+            void Text(string text, float y, float height, Color color) => Centered(text, MathHelper.Clamp(at.X, 340f, Width - 340f), at.Y + _radius + y, height, 640f, color);
+        }
+
+        private void Planet() {
+            Frame f = _pen.F;
+            Ring(2.1f, 0.62f, () => _art.Volcano(1f, true));
+            _pen.F = f;
+            _pen.Circle(0, 0, _radius, Palette.Green.Crust);
+            _pen.Circle(0, 0, _radius - 24, Palette.Green.Mantle);
+            _pen.Circle(0, 0, 86, Palette.Green.Deep);
+            _pen.Circle(0, 0, 46, Palette.Lava);
+            _pen.Circle(0, 0, 29, Palette.LavaHot);
+            _pen.Arc(0, 0, -0.45f, 0.75f, _radius - 5, 9, Palette.Leaf);
+            Ring(0.62f, 0.62f, () => _art.Tree(_time));
+            Ring(0.3f, 0.5f, () => _art.Tree(_time + 1f));
+            Ring(-0.02f, 0.7f, () => _art.Tuft(_time));
+            _pen.F = f;
+
+            void Ring(float angle, float scale, Action draw) {
+                _pen.F = f.Move(MathF.Cos(angle) * _radius, MathF.Sin(angle) * _radius, _quarter - angle, scale);
+                draw();
+            }
+        }
+        private void House() {
+            Frame f = _pen.F;
+            _pen.Circle(0, 0, _radius, _grass);
+            _pen.Circle(0, 0, _radius - 24, Palette.Hex(0x40294F));
+            _pen.Oval(-70, 40, 26, 13, _grass);
+            _pen.Oval(60, -50, 30, 14, _grass);
+            _pen.Oval(-30, -90, 20, 10, _grass);
+            _pen.F = f.Move(0, _radius + 62, 0f, 1.9f);
+            _set.SmallHouse(false);
+            _pen.F = f.Move(108, _radius + 100 + MathF.Sin(_time * 2f) * 8f, 0f, 0.62f, true);
+            _set.Ghost(_time, 0f);
+            _pen.F = f;
+        }
+
+        private bool On(int i) => Near(At(i), _radius + 70f) || Near(At(i) + new Vector2(0f, _radius + 110f), 170f);
+        private Vector2 At(int i) => new(Width / 2f + _levels[i].Side, _height * (0.32f + 0.36f * i));
+
+        private record Level(Place Place, string Name, string Goal, float Side, Func<int> Found, int Count, Func<bool> Won, Action Draw);
+
+        private const float _radius = 170f;
+        private static readonly Color _grass = Palette.Hex(0x4C6B5A);
+
+        private readonly HouseSprites _set;
+        private readonly Level[] _levels;
+        private readonly Vector3[] _stars = new Vector3[130];
+
+        private int _pressed = -1;
+        private float _calm;
+        private Spring _pop;
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -50,7 +51,8 @@ namespace GameProject {
             using (Stream ttf = TitleContainer.OpenStream($"{Content.RootDirectory}/lilita-one.ttf")) {
                 _font = new ShapeFont(ttf);
             }
-            _scene = new Scene(_sb, _font, new Sounds(), Save.Read());
+            _kit = new Kit(_sb, _font, new Sounds(), Save.Read());
+            GoTo(_kit.Save.Place);
 
             // What was on the graphics card can be gone after the game was in the background.
             Activated += (_, _) => Wake();
@@ -77,8 +79,10 @@ namespace GameProject {
             if (_isPhone) Rest();
             InputHelper.UpdateSetup(gameTime);
 
-            if (_quit.Pressed())
-                Exit();
+            if (_quit.Pressed()) {
+                if (_kit.Save.Place == Place.Map) Exit();
+                else GoTo(Place.Map);
+            }
 
             if (!_isPhone) {
                 if (_toggleFullscreen.Pressed()) {
@@ -90,9 +94,10 @@ namespace GameProject {
             }
 
             Layout();
-            _scene.Hand = (Pointer.Position - _offset) / _scale;
+            _stage.Hand = (Pointer.Position - _offset) / _scale;
             float dt = MathF.Min(0.1f, (float)gameTime.ElapsedGameTime.TotalSeconds);
-            if (dt > 0f) _scene.Update(dt);
+            if (dt > 0f) _stage.Update(dt);
+            if (_stage.Next is Place next) GoTo(next);
             Pace(dt);
 
             InputHelper.UpdateCleanup();
@@ -102,11 +107,11 @@ namespace GameProject {
         protected override void Draw(GameTime gameTime) {
             Matrix view = Matrix.CreateScale(_scale) * Matrix.CreateTranslation(_offset.X, _offset.Y, 0f);
 
-            if (_skyIsLost || _scene.SkyIsOld) {
+            if (_skyIsLost || _stage.SkyIsOld) {
                 _skyIsLost = false;
                 GraphicsDevice.SetRenderTarget(_sky);
                 GraphicsDevice.Clear(Color.Black);
-                _scene.DrawSky(view);
+                _stage.DrawSky(view);
                 GraphicsDevice.SetRenderTarget(null);
             }
 
@@ -114,20 +119,38 @@ namespace GameProject {
             _sb.Begin(blendState: BlendState.Opaque);
             _sb.Draw(_sky, Vector2.Zero);
             _sb.End();
-            _scene.Draw(view);
+            _stage.Draw(view);
 
             base.Draw(gameTime);
         }
 
-        // The scene is always as wide as a phone. Anything wider gets more sky on the sides.
+        /// <summary>Levels stay around once they're loaded, so going back to one is instant.</summary>
+        private void GoTo(Place place) {
+            if (!_stages.TryGetValue(place, out _stage)) {
+                _stages[place] = _stage = place switch {
+                    Place.House => new HouseStage(_kit),
+                    Place.Map => new MapStage(_kit),
+                    _ => new Scene(_kit),
+                };
+            }
+            if (_sky != null) _stage.Resize(_sky.Height / _scale);
+            _stage.Enter();
+            _idle = 0f;
+
+            if (_kit.Save.Place == place) return;
+            _kit.Save.Place = place;
+            _kit.Save.Write();
+        }
+
+        // The stage is always as wide as a phone. Anything wider gets more sky on the sides.
         private void Layout() {
             int width = GraphicsDevice.PresentationParameters.BackBufferWidth;
             int height = GraphicsDevice.PresentationParameters.BackBufferHeight;
             if (_sky != null && _sky.Width == width && _sky.Height == height) return;
 
-            _scale = MathF.Min(width / Scene.Width, height / Scene.MinHeight);
-            _offset = new Vector2((width - Scene.Width * _scale) / 2f, 0f);
-            _scene.Resize(height / _scale);
+            _scale = MathF.Min(width / Stage.Width, height / Stage.MinHeight);
+            _offset = new Vector2((width - Stage.Width * _scale) / 2f, 0f);
+            _stage.Resize(height / _scale);
 
             _sky?.Dispose();
             _sky = new RenderTarget2D(GraphicsDevice, width, height);
@@ -139,7 +162,7 @@ namespace GameProject {
         /// and stops drawing when it's been left alone.
         /// </summary>
         private void Pace(float dt) {
-            _idle = _scene.Busy ? 0f : _idle + dt;
+            _idle = _stage.Busy ? 0f : _idle + dt;
 
             int rate = _idle == 0f ? 60 : _idle < 20f ? 30 : _idle < _sleepAfter ? 15 : 10;
             _frame = TimeSpan.FromSeconds(1.0 / rate);
@@ -261,7 +284,9 @@ namespace GameProject {
         readonly GraphicsDeviceManager _graphics;
         ShapeBatch _sb;
         ShapeFont _font;
-        Scene _scene;
+        Kit _kit;
+        Stage _stage;
+        readonly Dictionary<Place, Stage> _stages = [];
         RenderTarget2D _sky;
         bool _skyIsLost;
 

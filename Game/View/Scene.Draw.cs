@@ -7,17 +7,11 @@ using MonoGame.Extended;
 
 namespace GameProject {
     public partial class Scene {
-        private const float _sticker = 7f;
-
-        /// <summary>Whether the sky changed since the last time it was drawn.</summary>
-        public bool SkyIsOld => _skyIsOld;
-
-        /// <summary>The backdrop barely ever changes, so the game keeps it in a texture.</summary>
-        public void DrawSky(Matrix view) {
+        public override void DrawSky(Matrix view) {
             _skyIsOld = false;
             Era era = Era.Lerp(_era, Palette.Asleep, _asleep.Value * 0.8f);
 
-            _pen.Sb.Begin(view);
+            _pen.Sb.Begin(Camera(view));
             _pen.F = new Frame(_center);
             _pen.Alpha = 1f;
             _pen.Circle(0, 0, 3000f, era.Sky4);
@@ -30,16 +24,17 @@ namespace GameProject {
             _pen.Sb.End();
         }
 
-        public void Draw(Matrix view) {
+        public override void Draw(Matrix view) {
             Vector2 shake = _shake < 0.3f ? Vector2.Zero : new Vector2(MathF.Sin(_time * 71f), MathF.Cos(_time * 83f)) * _shake;
-            shake.X += MathF.Sin(_shrug * 20f) * _shrug * 9f;
+            Matrix camera = Camera(view);
             Matrix pop =
                 Matrix.CreateTranslation(-_center.X, -_center.Y, 0f) *
                 Matrix.CreateScale(MathF.Max(0.001f, _planet.Value)) *
                 Matrix.CreateTranslation(_center.X + shake.X, _center.Y + shake.Y, 0f);
 
             _pen.Alpha = 1f;
-            _pen.Sb.Begin(pop * view);
+            _pen.Sb.Begin(pop * camera);
+            DrawRainbow();
             DrawTargets();
             // These two go behind the planet, so the ground hides their feet.
             DrawHill();
@@ -48,14 +43,20 @@ namespace GameProject {
             DrawLake();
             DrawRiver();
             DrawPlain();
+            DrawSkit();
+            DrawFinger();
             _pen.Sb.End();
 
-            _pen.Sb.Begin(view);
+            _pen.Sb.Begin(camera);
             DrawBeam();
             DrawHeavens();
+            DrawFlyingRock();
             _particles.Draw(_pen);
             DrawBolt();
             DrawHeld();
+            _pen.Sb.End();
+
+            _pen.Sb.Begin(view);
             DrawInterface();
             if (_flash > 0f) {
                 _pen.F = new Frame(_center);
@@ -87,6 +88,8 @@ namespace GameProject {
             _pen.Circle(0, 0, 62f * beat, Color.Lerp(core, Palette.LavaHot, 0.55f * MathF.Min(1f, left * 1.6f)));
             Blob(_magma1.Value, 214f);
             Blob(_magma2.Value, 152f);
+
+            DrawBurrows(era);
 
             var light = new Vector2(-0.7f, -0.7f) * _radius;
             _pen.Sb.FillCircle(_center, _radius, new Gradient(_center + light * 0.1f, new Color(Palette.Ink, 0f), _center - light, new Color(Palette.Ink, 0.38f)));
@@ -143,31 +146,57 @@ namespace GameProject {
             _pen.Sb.FillCircle(at, radius, sky);
             _pen.Sb.PopClip();
         }
-        private void PushRound(Vector2 at, float radius) =>
-            _pen.Sb.PushClip(new RectangleF(at.X - radius, at.Y - radius, radius * 2f, radius * 2f), radius);
         private float WaterTop => _radius - 104f + MathF.Min(1.1f, _lake.Value / World.MaxLake) * 94f;
 
         private void DrawLife(float top) {
-            if (_shown.Life == Life.None) return;
+            if (_shown.Life == Life.None && _skit != Skit.Fry || _skit == Skit.Leap) return;
 
+            bool frying = _skit == Skit.Fry;
+            bool meeting = _skit == Skit.School && _skitTime < 0.65f;
+            Life life = frying ? _skitLife : meeting ? Life.Cells : _shown.Life;
             float room = MathHelper.Clamp((top - (_radius - 108f)) / 60f, 0.25f, 1f);
             float middle = SiteAngle(Site.Lake);
-            int count = _shown.Life == Life.Cells ? 7 : 3;
+            int count = life == Life.Cells ? 7 : 3;
             for (int i = 0; i < count; i++) {
                 float phase = _time * (0.45f + i * 0.07f) + i * 2.1f;
                 float x = MathF.Sin(phase) * 82f * room;
                 float depth = 20f + (i * 17 % 50) * room + MathF.Sin(_time + i) * 4f;
+                float size = 1f;
+                float turn = 0f;
+                if (meeting) {
+                    // They all swim in circles until they run into each other.
+                    float together = 1f - Smooth(_skitTime / 0.65f);
+                    x = MathHelper.Lerp(MathF.Sin(i * 0.9f + _skitTime * 16f) * 60f * together, x, MathF.Max(0f, 1f - _skitTime * 6f));
+                    depth = MathHelper.Lerp(40f * room + MathF.Cos(i * 0.9f + _skitTime * 16f) * 34f * together * room, depth, MathF.Max(0f, 1f - _skitTime * 6f));
+                    size = 1f + 0.6f * (1f - together);
+                } else if (_skit == Skit.School) {
+                    float apart = Smooth(Ramp(_skitTime, 0.65f, 1.3f));
+                    x *= apart;
+                    depth = MathHelper.Lerp(40f * room, depth, apart);
+                    size = Back(Ramp(_skitTime, 0.65f, 0.95f));
+                } else if (frying) {
+                    float up = Smooth(Ramp(_skitTime, 0.4f, 0.9f));
+                    x += MathF.Sin(_time * 90f + i) * 6f * (1f - up);
+                    depth = MathHelper.Lerp(depth, 8f, up);
+                    turn = MathF.PI * up;
+                    size = 1f - Smooth(Ramp(_skitTime, 1.05f, 1.3f));
+                }
                 float a = middle + x / _radius;
                 Vector2 at = _center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (top - depth);
-                _pen.F = new Frame(at, a + _quarter, _life.Value * (0.6f + 0.55f * room), MathF.Cos(phase) < 0f);
-                if (_shown.Life == Life.Cells) _art.Cell(_time);
+                _pen.F = new Frame(at, a + _quarter + turn, _life.Value * MathF.Max(0.001f, size) * (0.6f + 0.55f * room), MathF.Cos(phase) < 0f);
+                if (life == Life.Cells) _art.Cell(_time);
                 else _art.Fish(_time + i);
+                if (!frying || _skitTime > 0.4f || (int)(_skitTime * 14f) % 2 == 0) continue;
+                _pen.BeginOutline(3f, Palette.LavaHot);
+                if (life == Life.Cells) _art.Cell(_time);
+                else _art.Fish(_time + i);
+                _pen.EndOutline();
             }
         }
 
         private void DrawRiver() {
             float lake = SiteAngle(Site.Lake) - 0.42f;
-            if (_shown.CanUse(Power.River) && _act == null && !_shown.Won) {
+            if (_shown.CanUse(Power.River) && _act == null && _story.Ending == null) {
                 float plain = SiteAngle(Site.Plain) + 0.56f;
                 float glow = _grab == Grab.Dig ? 1f : 0.45f;
                 _pen.Sb.FillArc(_center, plain, lake - 0.06f, _radius - 5f, 3.5f, new Color(Palette.Cream, glow), dash: new DashStyle(16f, 16f, _time * -0.5f, DashCap.Round, DashSnap.Off));
@@ -189,12 +218,26 @@ namespace GameProject {
             }
         }
 
+        // Someone's finger, showing where the river could go.
+        private void DrawFinger() {
+            float t = Ask(Toy.River);
+            if (t <= 0f) return;
+            float along = Smooth(Ramp(t, 0.15f, 0.85f));
+            float from = SiteAngle(Site.Lake) - 0.42f, to = SiteAngle(Site.Plain) + 0.5f;
+            float now = MathHelper.Lerp(from, to, along);
+            float fade = MathF.Min(1f, MathF.Min(t, 1f - t) * 8f);
+            if (along > 0.02f) _pen.Sb.FillArc(_center, now, from, _radius - 5f, 8f, new Color(Palette.WaterLight, 0.8f * fade));
+            Vector2 at = _center + new Vector2(MathF.Cos(now), MathF.Sin(now)) * (_radius - 5f);
+            _pen.Sb.FillCircle(at, 24f, new Color(Palette.Cream, 0.9f * fade));
+        }
+
         private void DrawHill() {
             _pen.F = SiteAt(Site.Hill, 0f, 0f);
             _art.Hill();
             if (_shown.Boulder == Boulder.Hill && !Falling(Power.Boulder) && _grab != Grab.Boulder) {
-                _pen.F = SiteAt(Site.Hill, 0f, 62f, Wobble(1));
-                Sticker(_art.Rock);
+                _pen.F = SiteAt(Site.Hill, 0f, 62f + 60f * Tug(Toy.Rock)).Move(0f, 0f, MathF.Sin(Ask(Toy.Rock) * 25f) * 0.12f * Tug(Toy.Rock));
+                if (_story.Ending == null) Outline(_art.Rock);
+                _art.Rock();
             } else if (_shown.Boulder == Boulder.Dust) {
                 _pen.F = SiteAt(Site.Hill, 0f, 70f, _boulder.Value);
                 _art.Rubble();
@@ -202,23 +245,24 @@ namespace GameProject {
         }
 
         private void DrawVolcano() {
-            float squash = _squash.Value;
+            float strain = _skit == Skit.Strain ? _skitTime / Length(Skit.Strain) : 0f;
+            float squash = _squash.Value * (1f + strain * strain * 0.28f + MathF.Sin(_time * 60f) * 0.025f * strain);
             bool alive = _shown.Magma > 0;
             _pen.F = SiteAt(Site.Volcano, 0f, 0f, squash);
-            bool usable = _shown.CanUse(Power.Erupt) && !_shown.Won;
+            bool usable = _shown.CanUse(Power.Erupt) && _story.Ending == null;
             if (usable) {
                 _pen.BeginOutline(_sticker, Palette.Cream);
                 _art.Volcano(0f, alive);
                 _pen.EndOutline();
             }
-            _art.Volcano(MathF.Max(_heat.Value, _taps * 0.12f), alive);
+            _art.Volcano(MathF.Max(MathF.Max(_heat.Value, _taps * 0.12f), _skit == Skit.Panic ? 0.4f : 0f), alive);
 
             if (_shown.Boulder == Boulder.Cork) {
-                _pen.F = SiteAt(Site.Volcano, 0f, 104f * squash, _boulder.Value);
+                _pen.F = SiteAt(Site.Volcano, 0f, 104f * squash + strain * 16f, _boulder.Value).Move(0f, 0f, MathF.Sin(_time * 47f) * 0.14f * strain);
                 _art.Rock();
             }
-            if (_shown.Town == Town.Bright && !_shown.Won && _act?.Launched != true) {
-                _pen.F = SiteAt(Site.Volcano, 0f, 124f * squash, _town.Value);
+            if (_shown.Town == Town.Bright && !_shown.Won && _act?.Launched != true && !(_skit == Skit.Power && _skitTime < 1.2f)) {
+                _pen.F = SiteAt(Site.Volcano, 0f, 124f * squash + CapsuleDrop, _town.Value);
                 Sticker(() => _art.Capsule(_time));
             }
         }
@@ -242,10 +286,11 @@ namespace GameProject {
                 _pen.Sb.FillArc(_center, middle - half, middle + half, _radius - 6f, 13f, _patch);
             }
 
+            if (ground != Ground.Crater) DrawMouths();
             DrawScenery(ground, grow);
 
-            if (_shown.Boulder == Boulder.Fallen) Standing(96f, _boulder.Value * 0.95f, _art.Rock);
-            if (_shown.Boulder == Boulder.Henge) Standing(108f, _boulder.Value * 0.85f, _art.Henge);
+            if (_shown.Boulder == Boulder.Fallen && !HidesBoulder(_skit)) Standing(96f, _boulder.Value * 0.95f, _art.Rock);
+            if (_shown.Boulder == Boulder.Henge && !HidesBoulder(_skit)) Standing(108f, _boulder.Value * 0.85f, () => _art.Henge());
             DrawTown();
             DrawFolk();
         }
@@ -308,54 +353,44 @@ namespace GameProject {
         }
 
         private void DrawTown() {
-            float pop = _town.Value;
+            if (HidesTown(_skit)) return;
             switch (_shown.Town) {
                 case Town.Camp:
-                    Standing(0f, pop, () => _art.Campfire(_time));
+                    Standing(0f, TownRise(0), () => _art.Campfire(_time));
                     break;
                 case Town.Village:
-                    Standing(-112f, pop, () => _art.Hut(Palette.Red));
-                    Standing(104f, pop * 1.1f, () => _art.Hut(Palette.Hex(0xF2784B)));
-                    Standing(-38f, pop, () => _art.Wheat(_time, 5));
-                    Standing(38f, pop, () => _art.Wheat(_time + 1f, 4));
+                    Standing(_villageAt[0], TownRise(0), () => _art.Hut(Palette.Red));
+                    Standing(_villageAt[1], TownRise(1) * 1.1f, () => _art.Hut(Palette.Hex(0xF2784B)));
+                    Standing(_villageAt[2], TownRise(2), () => _art.Wheat(_time, 5));
+                    Standing(_villageAt[3], TownRise(3), () => _art.Wheat(_time + 1f, 4));
                     break;
                 case Town.City:
                 case Town.Bright:
-                    bool bright = _shown.Town == Town.Bright;
-                    float lights = bright ? 1f : 0f;
-                    float tall = bright ? 1.25f : 1f;
-                    float shrink = bright ? 1f : pop;
-                    Standing(-138f, shrink, () => _art.Hut(Palette.Red));
-                    Standing(-88f, shrink, () => _art.Tower(108 * tall, 4, Palette.Hex(0xE58A8A), lights, _time, 1));
-                    Standing(-42f, shrink, () => _art.Tower(76 * tall, 3, Palette.Hex(0xF3C98B), lights, _time, 2));
-                    Standing(48f, shrink, () => _art.Tower(92 * tall, 4, Palette.Hex(0x8FB8DE), lights, _time, 3));
-                    Standing(94f, shrink, () => _art.Tower(128 * tall, 5, Palette.Hex(0xB78FD6), lights, _time, 4));
-                    Standing(142f, shrink, () => _art.Hut(Palette.Hex(0xF2784B)));
-                    Standing(2f, shrink, () => _art.Monument(lights, _time));
+                    Standing(_cityAt[0], TownRise(0), () => _art.Hut(Palette.Red));
+                    Building(1, 108, 4, Palette.Hex(0xE58A8A));
+                    Building(2, 76, 3, Palette.Hex(0xF3C98B));
+                    Building(3, 92, 4, Palette.Hex(0x8FB8DE));
+                    Building(4, 128, 5, Palette.Hex(0xB78FD6));
+                    Standing(_cityAt[5], TownRise(5), () => _art.Hut(Palette.Hex(0xF2784B)));
+                    _pen.F = SiteAt(Site.Plain, 2f, 0f, MathF.Max(0.001f, TownRise(6))).Move(0f, 0f, MonumentLean);
+                    _art.Monument(TownLights(0), _time);
                     break;
             }
+
+            void Building(int i, float height, int floors, Color wall) =>
+                Standing(_cityAt[i], TownRise(i), () => _art.Tower(height * TownTall(i), floors, wall, TownLights(i), _time, i));
         }
 
         private void DrawFolk() {
+            if (HidesFolk(_skit)) return;
+            Folk folk = _shown.Folk;
             float pop = _folk.Value;
-            switch (_shown.Folk) {
-                case Folk.Newt:
-                    Standing(MathF.Sin(_time * 0.6f) * 60f, pop * 1.1f, () => _art.Newt(_time), MathF.Cos(_time * 0.6f) < 0f);
-                    break;
-                case Folk.Dino:
-                    Standing(MathF.Sin(_time * 0.4f) * 40f, pop, () => _art.Dino(_time), MathF.Cos(_time * 0.4f) < 0f);
-                    break;
-                case Folk.Ape:
-                    Standing(16f, pop, () => _art.Ape(_time));
-                    break;
-                case Folk.Bones:
-                    Standing(-10f, pop, _art.Bones);
-                    break;
-                case Folk.Human when _shown.Town is Town.Camp or Town.Village:
-                    bool camp = _shown.Town == Town.Camp;
-                    Standing(camp ? -58f : -70f, pop, () => _art.Person(_time, Palette.Hex(0x3FA7B5)));
-                    Standing(camp ? 58f : 4f, pop, () => _art.Person(_time + 0.5f, Palette.Hex(0xE8413C)), true);
-                    break;
+            if (folk == Folk.Human) {
+                if (_shown.Town is not (Town.Camp or Town.Village)) return;
+                Creature(folk, FolkX(folk, out _), 0f, pop);
+                Creature(folk, _shown.Town == Town.Camp ? 58f : 4f, 0f, pop, true, 0f, 1);
+            } else if (folk != Folk.None) {
+                Creature(folk, FolkX(folk, out bool left), 0f, pop, left);
             }
         }
 
@@ -381,7 +416,7 @@ namespace GameProject {
         }
 
         private void DrawBeam() {
-            float power = _act is { Move.Power: Power.Sun } ? MathF.Max(0f, 1f - _act.Time / 0.6f) : _sunCharge * 0.7f;
+            float power = _act is { Move.Power: Power.Sun } ? MathF.Max(0f, 1f - _act.Time / 0.6f) : SunGlow * 0.7f;
             if (power <= 0.01f || _shown.Won) return;
             Vector2 to = SiteTop(TopSite, 0f);
             Vector2 side = SiteAt(TopSite, 130f, 0f).Origin - to;
@@ -392,13 +427,15 @@ namespace GameProject {
             float idle = MathF.Min(1f, _planet.Value);
             if (_shown.Moon || _grab != Grab.Moon) DrawMoon();
 
-            float blocked = _grab == Grab.Sun && _shown.Stormy ? 1f : 0f;
-            _pen.F = new Frame(SunHome, 0f, idle * Wobble(2) * (1f + _sunCharge * 0.12f));
-            if (!_shown.Won) Outline(() => _art.Sun(_time, _sunCharge, blocked));
-            _art.Sun(_time, _sunCharge, blocked);
+            bool bonked = _skit == Skit.Bonk && _skitTime >= 0.45f;
+            float wince = bonked ? 1f : 0f;
+            Vector2 knock = bonked ? new Vector2(MathF.Sin(_skitTime * 40f) * 22f, 0f) * (1f - Ramp(_skitTime, 0.45f, 1.1f)) : Vector2.Zero;
+            _pen.F = new Frame(SunHome + knock, 0f, idle * (1f + SunGlow * 0.12f));
+            if (_story.Ending == null) Outline(() => _art.Sun(_time, SunGlow, wince));
+            _art.Sun(_time, SunGlow, wince, SunIsHurt);
 
             if (_cloud.Value > 0.03f && _grab != Grab.Cloud) DrawCloud();
-            if (_shown.Comet && _grab != Grab.Comet && !Falling(Power.Comet)) DrawComet(_comet.Position, idle * Wobble(3), new Vector2(0.75f, -0.66f));
+            if (_shown.Comet && _grab != Grab.Comet && !Falling(Power.Comet)) DrawComet(_comet.Position, idle, new Vector2(0.75f, -0.66f));
             if (_shown.Won || _act?.Launched == true) DrawTrip();
         }
 
@@ -413,14 +450,15 @@ namespace GameProject {
         }
 
         private void DrawMoon() {
-            float s = MathF.Min(1f, _planet.Value) * (_shown.Moon ? 1f : Wobble(4));
+            float s = MathF.Min(1f, _planet.Value);
             _pen.F = new Frame(_moon.Position, 0f, s);
-            if (_shown.Moon || _shown.Won) _art.Moon();
+            if (_shown.Moon || _story.Ending != null) _art.Moon();
             else Sticker(_art.Moon);
         }
         private void DrawCloud() {
-            _pen.F = new Frame(_cloudAt.Position, 0f, _cloud.Value * Wobble(5));
-            if (!_shown.Won) Outline(() => _art.Cloud(_dark.Value));
+            float sneeze = _skit == Skit.Sneeze ? _skitTime / Length(Skit.Sneeze) : 0f;
+            _pen.F = new Frame(_cloudAt.Position, MathF.Sin(_time * 50f) * 0.05f * sneeze, _cloud.Value * (1f + 0.4f * sneeze * sneeze));
+            if (_story.Ending == null) Outline(() => _art.Cloud(_dark.Value));
             _art.Cloud(_dark.Value);
         }
         private void DrawComet(Vector2 at, float scale, Vector2 tail) {
@@ -431,7 +469,8 @@ namespace GameProject {
                 Vector2 off = new Vector2(tail.Y, -tail.X) * side;
                 _pen.Line(off.X, -off.Y, off.X + tail.X * reach, -(off.Y + tail.Y * reach), 8f, new Color(Palette.WaterLight, 0.85f));
             }
-            Sticker(() => _art.Comet(_time));
+            if (_story.Ending == null) Outline(() => _art.Comet(_time));
+            _art.Comet(_time);
         }
 
         // What's in the hand goes over everything else.
@@ -470,83 +509,26 @@ namespace GameProject {
         }
 
         private void DrawBolt() {
-            if (_act is not { Move.Power: Power.Lightning } || _act.Time > 0.28f) return;
-            float fade = 1f - _act.Time / 0.28f;
+            if (_act is not { Move.Power: Power.Lightning } || _boltPoints.Count == 0) return;
+            bool spark = !_act.Was.Stormy;
+            float t = spark ? _act.Time - _act.HitAt : _act.Time;
+            if (t is < 0f or > 0.28f) return;
+            float fade = (1f - t / 0.28f) * (spark ? 0.35f : 1f);
             ReadOnlySpan<Vector2> points = CollectionsMarshal.AsSpan(_boltPoints);
             _pen.Sb.FillPath(points, 18f * fade, new Color(Palette.LavaHot, 0.8f));
             _pen.Sb.FillPath(points, 8f * fade, Palette.Cream);
         }
 
         private void DrawInterface() {
-            DrawSoundButton();
+            DrawButtons();
 
             if (CardIsUp) {
                 DrawCard();
             } else if (_story.Moves.Count == 0) {
                 DrawTitle();
             } else {
-                DrawBeads(_story.Moves, -1, new Vector2(70f, _height - 125f), 830f, 32f, 1f);
-                if (_save.LastMoves.Count > 0) DrawBeads(_save.LastMoves, _save.LastFatal, new Vector2(66f, _height - 215f), 830f, 21f, 0.75f);
-                DrawRestart(RestartAt, 54f, _restartCharge);
+                DrawRuns();
             }
-        }
-
-        private void DrawSoundButton() {
-            _pen.F = new Frame(SoundAt);
-            _pen.Alpha = 0.85f;
-            _pen.Circle(0, 0, 42, new Color(Palette.Ink, 0.55f));
-            _pen.Box(-14, 0, 14, 16, Palette.Cream, 2);
-            _pen.Triangle(-16, 0, 2, 19, 2, -19, Palette.Cream, 2);
-            if (_sounds.Muted) {
-                _pen.Line(12, 9, 26, -9, 3, Palette.Cream);
-                _pen.Line(12, -9, 26, 9, 3, Palette.Cream);
-            } else {
-                _pen.Arc(4, 0, -0.8f, 0.8f, 12, 2.5f, Palette.Cream);
-                _pen.Arc(4, 0, -0.8f, 0.8f, 22, 2.5f, Palette.Cream);
-            }
-            _pen.Alpha = 1f;
-        }
-
-        private void DrawRestart(Vector2 at, float radius, float charge, float pulse = 0f) {
-            _pen.F = new Frame(at, 0f, radius / 54f * (1f + 0.06f * pulse));
-            _pen.Circle(0, 0, 54, pulse > 0f ? Palette.Red : new Color(Palette.Ink, 0.55f));
-            if (charge > 0f) _pen.Arc(0, 0, _quarter - MathF.Tau * MathF.Min(1f, charge), _quarter, 48, 6, Palette.LavaHot);
-            _pen.Arc(0, 0, MathF.PI * 0.35f, MathF.PI * 1.95f, 22, 5, Palette.Cream);
-            _pen.Triangle(8, 32, 8, 8, 28, 20, Palette.Cream, 2);
-        }
-
-        /// <summary>The moves of a run in order. The one that ruined it gets a red cross.</summary>
-        private void DrawBeads(IReadOnlyList<Move> moves, int fatal, Vector2 at, float width, float radius, float alpha) {
-            _pen.Alpha = alpha;
-            int most = (int)(width / (radius * 1.25f));
-            int first = Math.Max(0, moves.Count - most);
-            // A long run keeps the end, unless what went wrong is before that.
-            if (fatal >= 0) first = Math.Min(first, fatal);
-            int count = Math.Min(moves.Count - first, most);
-            float step = MathF.Min(radius * 2.3f, width / MathF.Max(1, count));
-            Frame? wrong = null;
-            for (int i = 0; i < count; i++) {
-                Move move = moves[first + i];
-                bool newest = ReferenceEquals(moves, _story.Moves) && first + i == moves.Count - 1 && _act != null;
-                float pop = newest ? MathF.Min(1f, _act.Time * 5f) : 1f;
-                _pen.F = new Frame(at + new Vector2(i * step, 0f), 0f, radius / 50f * pop);
-                _pen.Circle(0, 0, 50, Palette.Cream);
-                _pen.Circle(0, 0, 44, Color.Lerp(Palette.SiteColor(move.Site), Palette.Cream, 0.35f));
-                PushRound(_pen.F.Origin, 44f * _pen.F.Scale);
-                _art.Icon(move.Power);
-                _pen.Sb.PopClip();
-                if (first + i == fatal) wrong = _pen.F;
-            }
-            if (wrong is Frame f) {
-                _pen.F = f;
-                _pen.Hoop(0, 0, 58, 12, Palette.Red);
-                _pen.F = f.Move(0, 66);
-                _pen.Circle(0, 0, 34, Palette.Cream);
-                _pen.Circle(0, 0, 28, Palette.Red);
-                _pen.Line(-11, 11, 11, -11, 5, Palette.Cream);
-                _pen.Line(-11, -11, 11, 11, 5, Palette.Cream);
-            }
-            _pen.Alpha = 1f;
         }
 
         private void DrawTitle() {
@@ -575,77 +557,20 @@ namespace GameProject {
                 }
             }
 
-            for (int i = 0; i < Endings.Count; i++) DrawMedal((Ending)i, MedalAt(i), 44f, _save.Has((Ending)i));
-            if (_picked is Ending ending) Centered(Endings.Name(ending), _height - 352f, 50f, Palette.Cream);
+            DrawMedals();
 
             float Advance(char c) => c == ' ' ? 44f : _font.MeasureString([c], size).X + gap;
         }
 
-        private void DrawMedal(Ending ending, Vector2 at, float radius, bool found) {
-            _pen.F = new Frame(at, 0f, radius / 50f);
-            if (!found) {
-                _pen.Circle(0, 0, 46, new Color(Palette.Ink, 0.6f));
-                _pen.Hoop(0, 0, 46, 3, new Color(Palette.Cream, 0.3f));
-                _pen.Circle(0, 0, 7, new Color(Palette.Cream, 0.4f));
-                return;
-            }
-            _pen.Circle(0, 0, 52, ending == Ending.Civolo ? Palette.Hex(0xFFD23F) : Palette.Cream);
-            _pen.Circle(0, 0, 44, ending == Ending.Civolo ? Palette.City.Sky1 : Palette.Hex(0xBFE3E0));
-            PushRound(at, 44f * radius / 50f);
-            _art.Icon(ending);
-            _pen.Sb.PopClip();
-        }
-
-        private void DrawCard() {
-            if (_announced is not Ending ending) return;
-
-            float y = CardTop + (1f - _card.Value) * 520f;
-            _pen.F = new Frame(new Vector2(Width / 2f, y + 185f));
-            _pen.Box(0, -8, 1000, 370, new Color(Palette.Ink, 0.5f), 48);
-            _pen.Box(0, 0, 1000, 370, Palette.Cream, 48);
-
-            DrawMedal(ending, new Vector2(145f, y + 125f), 70f, true);
-            if (_isNew) {
-                _pen.Sb.FillStar(new Vector2(200f, y + 66f), 5, 34f, 17f, Palette.Ink, 3f, MathF.Sin(_time * 2f) * 0.2f);
-                _pen.Sb.FillStar(new Vector2(200f, y + 66f), 5, 26f, 13f, Palette.LavaHot, 3f, MathF.Sin(_time * 2f) * 0.2f);
-            }
-            Fitted(Endings.Name(ending), new Vector2(240f, y + 52f), 82f, 590f, Palette.Ink);
-            Fitted(Endings.Line(ending), new Vector2(242f, y + 146f), 40f, 600f, Palette.Hex(0x6B5078));
-            DrawBeads(_story.Moves, _story.Fatal, new Vector2(110f, y + 288f), 870f, 32f, 1f);
-            DrawRestart(RestartAt + new Vector2(0f, y - CardTop), 66f, 0f, 1f + MathF.Sin(_time * 4f));
-        }
-
-        private void Fitted(string text, Vector2 at, float size, float width, Color color) {
-            float w = _font.MeasureString(text, size).X;
-            if (w > width) {
-                at.Y += size * (1f - width / w) * 0.5f;
-                size *= width / w;
-            }
-            _pen.Sb.DrawString(_font, text, at, size, color);
-        }
-        private void Centered(string text, float y, float size, Color color) {
-            float w = _font.MeasureString(text, size).X;
-            _pen.Sb.DrawString(_font, text, new Vector2((Width - w) / 2f, y), size, color);
-        }
-
-        private void Sticker(Action draw) {
-            Outline(draw);
-            draw();
-        }
-        private void Outline(Action draw) {
-            Frame f = _pen.F;
-            _pen.BeginOutline(_sticker, Palette.Cream);
-            draw();
-            _pen.EndOutline();
-            _pen.F = f;
-        }
-
-        // After a while without a touch, everything that can be grabbed takes a turn asking for it.
-        private float Wobble(int turn) {
-            if (_calm < 5f || _shown.Won) return 1f;
-            float t = (_calm - 5f + turn * 0.5f) % 4f;
-            return t < 0.6f ? 1f + MathF.Sin(t / 0.6f * MathF.PI) * 0.12f : 1f;
-        }
+        protected override IReadOnlyList<Move> Done => _story.Moves;
+        protected override int Fatal => _story.Fatal;
+        protected override bool IsGood(Ending ending) => ending == Ending.Civolo;
+        protected override (string Name, string Line) Text(Ending ending) => (Endings.Name(ending), Endings.Line(ending));
+        protected override Color ColorOf(Move move) => Palette.SiteColor(move.Site);
+        protected override void Icon(Move move) => _art.Icon(move.Power);
+        protected override void Icon(Ending ending) => _art.Icon(ending);
+        protected override void Broken() => _art.CrackedPlanet();
+        protected override float Newest => _act is { Alone: false } ? MathF.Min(1f, _act.Time * 5f) : 1f;
 
         private const float _halo = 470f;
         private const float _bowl = 135f;
