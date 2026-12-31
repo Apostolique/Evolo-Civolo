@@ -336,7 +336,7 @@ namespace GameProject {
                 float t = h.Ghost == Ghost.Friend ? _time % 2f : _heartTime;
                 _pen.Alpha = MathHelper.Clamp(2f - t, 0f, 1f);
                 _pen.F = new Frame(P(at.X, at.Y + t * 26f), MathF.Sin(t * 4f) * 0.2f, 1.4f * Back(MathF.Min(1f, t * 4f)));
-                _set.Heart(1f, Palette.Red);
+                _art.Heart(1f, Palette.Red);
                 _pen.Alpha = 1f;
             }
         }
@@ -415,7 +415,7 @@ namespace GameProject {
             for (int i = 0; i < 2; i++) {
                 float t = (_time * 0.45f + i * 0.5f) % 1f;
                 _pen.F = new Frame(at + new Vector2(t * 34f, -t * 52f), 0f, 0.5f + t * 0.6f);
-                _set.Zed(1f, new Color(Palette.Cream, 0.85f * MathF.Min(1f, MathF.Min(t, 1f - t) * 5f)));
+                _art.Zed(1f, new Color(Palette.Cream, 0.85f * MathF.Min(1f, MathF.Min(t, 1f - t) * 5f)));
             }
         }
 

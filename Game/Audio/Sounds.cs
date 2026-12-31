@@ -27,6 +27,12 @@ namespace GameProject {
             _shriek = Make(0.6f, t => MathF.Sin(MathF.Tau * (820 * t + 240 * t * t) + 5f * MathF.Sin(MathF.Tau * 9 * t)) * 0.4f * MathF.Min(1, t * 25) * Fade(t, 0.6f));
             _boo = Make(1f, t => (Sine(230 - 50 * t, t) + 0.5f * Sine(460 - 100 * t, t)) * (0.7f + 0.3f * Sine(7, t)) * 0.45f * MathF.Min(1, t * 9) * Fade(t, 1f));
             _creak = Make(0.45f, t => Square(48 + 70 * t + 9 * Sine(5, t), t) * _low.Next(0.5f) * 0.9f * MathF.Min(1, t * 12) * Fade(t, 0.45f));
+            _wave = Make(1.2f, t => _low.Next(0.04f + 0.14f * MathF.Sin(MathF.PI * t / 1.2f)) * MathF.Sin(MathF.PI * t / 1.2f) * 1.5f);
+            _lurk = Make(1.1f, t => {
+                float at = t % 0.55f, hz = at < 0.24f ? 65.4f : 69.3f;
+                return (Square(hz, t) * 0.25f + Sine(hz * 2, t) * 0.5f) * MathF.Min(1, at % 0.24f * 30) * MathF.Exp(-5 * (at % 0.24f)) * Fade(t, 1.1f);
+            });
+            _horn = Make(1.1f, t => ((Square(155.6f, t) + Square(196f, t)) * 0.1f + Sine(155.6f, t) * 0.3f) * MathF.Min(1, t * 12) * Fade(t, 1.1f));
             _chime = Make(1.1f, t => Bell(523.25f, t) * 0.5f);
             _lost = Make(1.6f, t => (Bell(311.13f, t) + (t > 0.28f ? Bell(261.63f, t - 0.28f) : 0) + (t > 0.62f ? Bell(196f, t - 0.62f) : 0)) * 0.42f);
             _won = Make(3.2f, t => {
@@ -61,6 +67,10 @@ namespace GameProject {
         public void Shriek(float pitch = 0f) => Play(_shriek, 0.45f, 0.05f, pitch);
         public void Boo() => Play(_boo, 0.8f, 0.03f);
         public void Creak() => Play(_creak, 0.6f, 0.08f);
+        public void Wave() => Play(_wave, 0.6f, 0.08f);
+        /// <summary>Something is in the water.</summary>
+        public void Lurk() => Play(_lurk, 0.9f, 0f);
+        public void Horn() => Play(_horn, 0.6f, 0.02f);
         public void Lost() => Play(_lost, 0.7f, 0f);
         public void Won() => Play(_won, 0.9f, 0f);
         /// <summary>One note per age, so a run that lasts climbs up the scale.</summary>
@@ -115,6 +125,6 @@ namespace GameProject {
 
         private readonly Noise _low = new(1);
         private readonly Noise _low2 = new(2);
-        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _chime, _lost, _won;
+        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _chime, _lost, _won;
     }
 }

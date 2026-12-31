@@ -7,14 +7,16 @@ namespace GameProject {
     public class MapStage : Stage {
         public MapStage(Kit kit) : base(kit) {
             _set = new HouseSprites(_pen, _art);
+            _sea = new IslandSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
                 _stars[i] = new Vector3(random.NextSingle() * 3000f - 960f, random.NextSingle() * 2600f, 1.5f + random.NextSingle() * 3.5f);
             }
             _levels = [
-                new Level(Place.Planet, "Bare Planet", "Grow a city that can leave.", -190f, () => kit.Save.Endings.Count, Endings.Count, () => kit.Save.Has(Ending.Civolo), Planet),
-                new Level(Place.House, "Full House", "Get everyone out before sunrise.", 190f, () => kit.Save.House.Endings.Count, HouseEndings.Count, () => kit.Save.House.Has(HouseEnding.Boo), House),
+                new Level(Place.Planet, "Bare Planet", "Grow a city that can leave.", -_side, () => kit.Save.Endings.Count, Endings.Count, () => kit.Save.Has(Ending.Civolo), Planet),
+                new Level(Place.House, "Full House", "Get everyone out before sunrise.", _side, () => kit.Save.House.Endings.Count, HouseEndings.Count, () => kit.Save.House.Has(HouseEnding.Boo), House),
+                new Level(Place.Island, "High Tide", "Get off the island while there's still one.", -_side, () => kit.Save.Island.Endings.Count, IslandEndings.Count, () => kit.Save.Island.Has(IslandEnding.BonVoyage), Island),
             ];
         }
 
@@ -75,9 +77,8 @@ namespace GameProject {
 
             // The way from one to the next.
             for (int i = 1; i < _levels.Length; i++) {
-                float side = MathF.Sign(_levels[i].Side - _levels[i - 1].Side);
-                Vector2 a = At(i - 1) + new Vector2(side * 260f, 40f), b = At(i) + new Vector2(side * 20f, -390f);
-                _pen.Sb.FillLine(a, b, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
+                Vector2 from = At(i - 1), to = At(i), way = Vector2.Normalize(to - from);
+                _pen.Sb.FillLine(from + way * 175f, to - way * 235f, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
             }
             for (int i = 0; i < _levels.Length; i++) DrawLevel(i);
             DrawSoundButton();
@@ -90,22 +91,21 @@ namespace GameProject {
             if (size < 0.01f) return;
             Vector2 at = At(i) + new Vector2(0f, MathF.Sin(_time * 1.1f + i * 2f) * 8f);
 
-            _pen.F = new Frame(at, 0f, size);
+            _pen.F = new Frame(at, 0f, size * _size);
             Outline(level.Draw);
             level.Draw();
 
-            Text(level.Name, 40f, 76f, Palette.Cream);
-            Text(level.Goal, 124f, 40f, Palette.Hex(0xC9C6F2));
+            // The text goes on the other side, where there's room for it.
+            float x = Width / 2f - level.Side * 1.02f, y = At(i).Y - 100f;
+            Centered(level.Name, x, y, 76f, 500f, Palette.Cream);
+            Centered(level.Goal, x, y + 88f, 40f, 500f, Palette.Hex(0xC9C6F2));
             string found = $"{level.Found()} / {level.Count}";
             float w = _font.MeasureString(found, 44f).X;
-            float x = MathHelper.Clamp(at.X, 340f, Width - 340f);
-            _pen.Sb.DrawString(_font, found, new Vector2(x - w * 0.5f + 24f, at.Y + _radius + 178f), 44f, level.Won() ? Palette.Hex(0xFFD23F) : Palette.Cream);
-            _pen.F = new Frame(new Vector2(x - w * 0.5f - 12f, at.Y + _radius + 203f));
+            _pen.Sb.DrawString(_font, found, new Vector2(x - w * 0.5f + 24f, y + 146f), 44f, level.Won() ? Palette.Hex(0xFFD23F) : Palette.Cream);
+            _pen.F = new Frame(new Vector2(x - w * 0.5f - 12f, y + 171f));
             _pen.Circle(0, 0, 21, level.Won() ? Palette.Hex(0xFFD23F) : new Color(Palette.Cream, 0.5f));
             _pen.Circle(0, 0, 15, Palette.City.Sky2);
             if (level.Won()) _pen.Sb.FillStar(_pen.F.Origin, 5, 12f, 6f, Palette.Hex(0xFFD23F), 1f);
-
-            void Text(string text, float y, float height, Color color) => Centered(text, MathHelper.Clamp(at.X, 340f, Width - 340f), at.Y + _radius + y, height, 640f, color);
         }
 
         private void Planet() {
@@ -142,15 +142,33 @@ namespace GameProject {
             _pen.F = f;
         }
 
-        private bool On(int i) => Near(At(i), _radius + 70f) || Near(At(i) + new Vector2(0f, _radius + 110f), 170f);
-        private Vector2 At(int i) => new(Width / 2f + _levels[i].Side, _height * (0.32f + 0.36f * i));
+        private void Island() {
+            Frame f = _pen.F;
+            _pen.F = f.Move(34, _radius - 22, 0f, 0.62f);
+            _sea.Palm(_time, 0f, 2);
+            _pen.F = f;
+            _pen.Circle(0, 0, _radius, Palette.Water);
+            _pen.Circle(0, 0, _radius - 24, Palette.Hex(0x1F78B4));
+            _pen.Circle(0, 0, 90, Palette.Hex(0x1B5C93));
+            _pen.Oval(8, _radius - 14, 104, 27, Palette.Hex(0xF3CF8E));
+            _pen.Arc(-46, 30, 0.4f, MathF.PI - 0.4f, 26, 4, Palette.WaterLight);
+            _pen.Arc(44, -52, 0.4f, MathF.PI - 0.4f, 30, 4, Palette.WaterLight);
+            _pen.F = f.Move(-34, _radius - 6, 0f, 0.6f);
+            _sea.Crab(_time, 0f);
+            _pen.F = f;
+        }
+
+        private bool On(int i) => MathF.Abs(Hand.Y - At(i).Y) < MathF.Min(220f, Row * 0.48f) && Hand.X is > 20f and < Width - 20f;
+        private float Row => MathF.Min(560f, (_height - 390f) / _levels.Length);
+        private Vector2 At(int i) => new(Width / 2f + _levels[i].Side, _height * 0.1f + 190f + (_height * 0.9f - 190f - Row * _levels.Length) * 0.35f + Row * (i + 0.56f));
 
         private record Level(Place Place, string Name, string Goal, float Side, Func<int> Found, int Count, Func<bool> Won, Action Draw);
 
-        private const float _radius = 170f;
+        private const float _radius = 170f, _size = 0.88f, _side = 255f;
         private static readonly Color _grass = Palette.Hex(0x4C6B5A);
 
         private readonly HouseSprites _set;
+        private readonly IslandSprites _sea;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 

@@ -44,6 +44,7 @@ namespace GameProject {
         public static readonly Color StoneDark = Hex(0x6F6480);
         public static readonly Color Wood = Hex(0x8A4B38);
         public static readonly Color Red = Hex(0xE8413C);
+        public static readonly Color Skin = Hex(0xF0B98A);
 
         public static readonly Era Rock = new(0x7B5A8C, 0x64477A, 0x4C3466, 0x352350, 0x21163A, 0x8E6F96, 0x6D4F7C, 0x4E3564);
         public static readonly Era Molten = new(0xFF9152, 0xF0663F, 0xC23F48, 0x7E2A4C, 0x3D1840, 0x7A4560, 0xA8443F, 0x7C2F48);

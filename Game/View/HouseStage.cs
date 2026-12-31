@@ -35,7 +35,7 @@ namespace GameProject {
             Resize(MinHeight);
         }
 
-        public override bool Busy => _scripts.Count > 0 || _grab != Grab.None || _calm < 1.2f;
+        public override bool Busy => _scripts.Any || _grab != Grab.None || _calm < 1.2f;
 
         public override void Enter() {
             base.Enter();
@@ -81,7 +81,7 @@ namespace GameProject {
         }
 
         private bool Try(Prank move) {
-            if (_scripts.Count > 0) return false;
+            if (_scripts.Any) return false;
 
             House was = _night.House;
             if (!_night.TryDo(move, out House hit)) return false;
@@ -130,26 +130,19 @@ namespace GameProject {
         /// <summary>Puts everyone where they belong in the house that's shown.</summary>
         private void Settle() {
             House h = _shown;
-            Put(_cat, h.Cat == Cat.Hiding ? _behindTheChair : h.Cat == Cat.Out ? _porch : CatSpot((Room)h.Cat), h.Cat != Cat.Out);
+            _cat.Put(h.Cat == Cat.Hiding ? _behindTheChair : h.Cat == Cat.Out ? _porch : CatSpot((Room)h.Cat), h.Cat != Cat.Out);
             _cat.Left = h.Cat == Cat.Kitchen;
-            Put(_cook, h.Cook == Cook.KnockedOut ? _doormat : _atTheStove, h.Cook != Cook.Out);
-            Put(_grandpa, _inTheChair, h.Grandpa);
-            Put(_kid, h.Kid switch {
+            _cook.Put(h.Cook == Cook.KnockedOut ? _doormat : _atTheStove, h.Cook != Cook.Out);
+            _grandpa.Put(_inTheChair, h.Grandpa);
+            _kid.Put(h.Kid switch {
                 Kid.Ladder => _byTheLadder,
                 Kid.Climbing => _upTheLadder,
                 Kid.Friend => _teaParty,
                 _ => _bed,
             }, h.Kid != Kid.Out);
             _kid.Left = h.Kid is Kid.Ladder or Kid.Climbing;
-            Put(_ghost, h.Ghost == Ghost.Friend ? _acrossTheTable : _aboveTheTrunk, h.Ghost is Ghost.Awake or Ghost.Friend);
+            _ghost.Put(h.Ghost == Ghost.Friend ? _acrossTheTable : _aboveTheTrunk, h.Ghost is Ghost.Awake or Ghost.Friend);
             _ghost.Left = h.Ghost != Ghost.Friend;
-        }
-        private static void Put(Actor who, Vector2 at, bool shown) {
-            who.Path.Clear();
-            who.At = at;
-            who.Shown = shown;
-            who.Fright = 0f;
-            who.Left = false;
         }
 
         // Smoke from the chimney, and the smell of cheese.
@@ -196,34 +189,6 @@ namespace GameProject {
             _set.SmallHouse(true);
         }
         protected override float Newest => MathF.Min(1f, _sinceMove * 5f);
-
-        /// <summary>Someone who can walk around.</summary>
-        private class Actor {
-            public Vector2 At;
-            public readonly Queue<Vector2> Path = new();
-            public float Speed;
-            /// <summary>1 when they're scared.</summary>
-            public float Fright;
-            public bool Left, Shown;
-
-            public bool Moving => Path.Count > 0;
-
-            public void Update(float dt) {
-                float left = Speed * dt;
-                while (left > 0f && Path.TryPeek(out Vector2 to)) {
-                    Vector2 way = to - At;
-                    float d = way.Length();
-                    if (MathF.Abs(way.X) > 1f) Left = way.X < 0f;
-                    if (d > left) {
-                        At += way / d * left;
-                        break;
-                    }
-                    At = to;
-                    left -= d;
-                    Path.Dequeue();
-                }
-            }
-        }
 
         private const float _upstairs = 310f, _attic = 600f, _top = 960f;
         private const float _west = 130f, _east = 1010f, _divide = 604f;

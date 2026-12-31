@@ -3,30 +3,16 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
-    // Each script gives back how many seconds to wait before it goes on.
     public partial class HouseStage {
-        private const float _others = -1f;
+        private const float _others = Scripts.Others;
 
-        private void Run(IEnumerable<float> script) => _scripts.Add(new Script { Steps = script.GetEnumerator() });
+        private void Run(IEnumerable<float> script) => _scripts.Run(script);
 
         private void UpdateScripts(float dt) {
             foreach (Actor who in new[] { _cat, _cook, _grandpa, _kid, _ghost, _mouse, _cheese }) who.Update(dt);
 
-            for (int i = 0; i < _scripts.Count; i++) {
-                Script script = _scripts[i];
-                script.Wait -= dt;
-                while (script.Wait <= 0f && !(script.WaitsForOthers && _scripts.Count > 1)) {
-                    script.WaitsForOthers = false;
-                    if (!script.Steps.MoveNext()) {
-                        _scripts.Remove(script);
-                        i--;
-                        break;
-                    }
-                    script.WaitsForOthers = script.Steps.Current == _others;
-                    script.Wait = MathF.Max(0f, script.Wait) + MathF.Max(0f, script.Steps.Current);
-                }
-            }
-            if (_scripts.Count == 0) _rush = false;
+            _scripts.Update(dt);
+            if (!_scripts.Any) _rush = false;
         }
 
         /// <summary>A whole hour: what the player did, then what everyone else does.</summary>
@@ -83,7 +69,7 @@ namespace GameProject {
             Vector2 to = CatSpot(room);
             _shown = _shown with { Cat = (Cat)room };
             _cat.At = new Vector2(_held.X, _ground - _held.Y - 70f);
-            yield return Go(_cat, 1300f, to);
+            yield return _cat.Go(1300f, to);
             _cat.Left = false;
             _sounds.Meow(0.1f);
             Puff(to, 6);
@@ -98,7 +84,7 @@ namespace GameProject {
             _shown = _shown with { Cheese = false };
             _cheese.At = new Vector2(_held.X, _ground - _held.Y);
             _cheese.Shown = true;
-            yield return Go(_cheese, 1300f, at);
+            yield return _cheese.Go(1300f, at);
             _sounds.Thud(0.6f);
             Puff(at, 5);
             yield return 0.15f;
@@ -148,7 +134,7 @@ namespace GameProject {
                     Puff(new Vector2(_doorway.X, 100f), 14);
                     _shown = _shown with { Cook = Cook.KnockedOut };
                     _cook.Fright = 0f;
-                    yield return Go(_cook, 300f, _doormat) + 0.5f;
+                    yield return _cook.Go(300f, _doormat) + 0.5f;
                 }
                 yield break;
             }
@@ -260,7 +246,7 @@ namespace GameProject {
             _ghost.Shown = true;
             _ghost.At = new Vector2(_aboveTheTrunk.X, _attic + 40f);
             Puff(_ghost.At, 10);
-            yield return Go(_ghost, 160f, _aboveTheTrunk) + 0.2f;
+            yield return _ghost.Go(160f, _aboveTheTrunk) + 0.2f;
             _lid.Target = 0f;
         }
 
@@ -275,7 +261,7 @@ namespace GameProject {
 
         private IEnumerable<float> Haunt(Room room, House was, House hit) {
             _ghost.At = new Vector2(_held.X, _ground - _held.Y);
-            yield return Go(_ghost, 700f, GhostSpot(room));
+            yield return _ghost.Go(700f, GhostSpot(room));
 
             if (hit.Ghost == Ghost.Faded) {
                 _sounds.Sizzle();
@@ -299,7 +285,7 @@ namespace GameProject {
                 // Nobody's home.
                 yield return 0.5f;
                 _ghost.Fright = 0f;
-                yield return Go(_ghost, 700f, _aboveTheTrunk);
+                yield return _ghost.Go(700f, _aboveTheTrunk);
                 yield break;
             }
 
@@ -314,7 +300,7 @@ namespace GameProject {
             foreach (float wait in RunsAway(_grandpa, 600f)) yield return wait;
             _ghost.Fright = 0f;
             if (!hit.Won) {
-                yield return Go(_ghost, 700f, _aboveTheTrunk);
+                yield return _ghost.Go(700f, _aboveTheTrunk);
                 yield break;
             }
 
@@ -333,17 +319,17 @@ namespace GameProject {
                 case Kid.Ladder:
                     _shown = _shown with { Kid = Kid.Ladder };
                     _kid.At = new Vector2(_bed.X - 60f, _upstairs);
-                    yield return Go(_kid, 240f, _byTheLadder);
+                    yield return _kid.Go(240f, _byTheLadder);
                     _kid.Left = true;
                     break;
                 case Kid.Climbing:
                     _shown = _shown with { Kid = Kid.Climbing };
-                    yield return Go(_kid, 240f, new Vector2(_ladder, _upstairs), _upTheLadder);
+                    yield return _kid.Go(240f, new Vector2(_ladder, _upstairs), _upTheLadder);
                     break;
                 case Kid.Friend:
-                    yield return Go(_kid, 240f, new Vector2(_ladder, _attic), _teaParty);
+                    yield return _kid.Go(240f, new Vector2(_ladder, _attic), _teaParty);
                     _ghost.Left = false;
-                    yield return Go(_ghost, 420f, _acrossTheTable) + 0.1f;
+                    yield return _ghost.Go(420f, _acrossTheTable) + 0.1f;
                     _shown = _shown with { Kid = Kid.Friend, Ghost = Ghost.Friend };
                     _hearts = _kid;
                     _heartTime = 0f;
@@ -355,25 +341,25 @@ namespace GameProject {
 
         private IEnumerable<float> GrandpaLightsTheFire() {
             _grandpa.At = new Vector2(_grandpa.At.X, 0f);
-            yield return Go(_grandpa, 280f, new Vector2(_chimney - 75f, 0f)) + 0.15f;
+            yield return _grandpa.Go(280f, new Vector2(_chimney - 75f, 0f)) + 0.15f;
             _grandpa.Left = false;
             _shown = _shown with { Fire = true };
             _fire.Target = 1f;
             _sounds.Shine();
             _particles.Burst(P(_chimney, 40f), 12, 260f, 0.5f, 7f, Palette.LavaHot, 200f);
             yield return 0.35f;
-            yield return Go(_grandpa, 280f, new Vector2(_inTheChair.X, 0f));
+            yield return _grandpa.Go(280f, new Vector2(_inTheChair.X, 0f));
         }
         private IEnumerable<float> GrandpaShutsTheDoor() {
             _grandpa.At = new Vector2(_grandpa.At.X, 0f);
-            yield return Go(_grandpa, 300f, new Vector2(_doorway.X + 50f, 0f)) + 0.1f;
+            yield return _grandpa.Go(300f, new Vector2(_doorway.X + 50f, 0f)) + 0.1f;
             _shown = _shown with { Door = false };
             _door.Target = 0f;
             _sounds.Creak();
             yield return 0.28f;
             _sounds.Thud(-0.2f);
             _shake = 5f;
-            yield return Go(_grandpa, 300f, new Vector2(_inTheChair.X, 0f));
+            yield return _grandpa.Go(300f, new Vector2(_inTheChair.X, 0f));
         }
 
         /// <summary>Through the house, out the door, and off the screen.</summary>
@@ -381,28 +367,15 @@ namespace GameProject {
             yield return Walk(who, speed, _doorway);
             who.At = _porch;
             _sounds.Whoosh();
-            yield return Go(who, speed * 0.7f, _faraway);
+            yield return who.Go(speed * 0.7f, _faraway);
             who.Shown = false;
         }
 
-        /// <summary>Goes straight there, and returns how long it takes.</summary>
-        private static float Go(Actor who, float speed, params ReadOnlySpan<Vector2> path) {
-            who.Path.Clear();
-            who.Speed = speed;
-            float length = 0f;
-            Vector2 at = who.At;
-            foreach (Vector2 to in path) {
-                length += Vector2.Distance(at, to);
-                who.Path.Enqueue(to);
-                at = to;
-            }
-            return length / speed;
-        }
-        /// <summary>Same, but takes the ladder to get to another floor.</summary>
+        /// <summary>Takes the ladder to get to another floor, and returns how long the whole way takes.</summary>
         private static float Walk(Actor who, float speed, Vector2 to) {
             float from = Floor(who.At.Y), floor = Floor(to.Y);
-            if (from == floor) return Go(who, speed, to);
-            return Go(who, speed, new Vector2(_ladder, from), new Vector2(_ladder, floor), to);
+            if (from == floor) return who.Go(speed, to);
+            return who.Go(speed, new Vector2(_ladder, from), new Vector2(_ladder, floor), to);
 
             static float Floor(float y) => y >= _attic - 5f ? _attic : y >= _upstairs - 5f ? _upstairs : 0f;
         }
@@ -419,13 +392,7 @@ namespace GameProject {
             }
         }
 
-        private class Script {
-            public IEnumerator<float> Steps;
-            public float Wait;
-            public bool WaitsForOthers;
-        }
-
-        private readonly List<Script> _scripts = [];
+        private readonly Scripts _scripts = new();
         private readonly Actor _cheese = new();
         private readonly Vector2[] _bolt = new Vector2[6];
         private float _boltTime = 1f, _bongTime = 1f;

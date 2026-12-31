@@ -10,7 +10,7 @@ namespace GameProject {
             _oldHand = Hand;
 
             if (_press.Pressed()) {
-                if (_scripts.Count > 0) _rush = true;
+                if (_scripts.Any) _rush = true;
                 _grabTime = 0f;
                 _travel = 0f;
                 _from = Hand;
@@ -48,7 +48,7 @@ namespace GameProject {
                 case Pressed.Something: return Grab.Used;
                 case Pressed.Restart: return Grab.Restart;
             }
-            if (_scripts.Count > 0 || _night.Ending != null) return Grab.None;
+            if (_scripts.Any || _night.Ending != null) return Grab.None;
 
             if (_shown.CanUse(Trick.Ghost) && Near(P(_ghost.At), 90f)) return Take(Grab.Ghost, _ghost.At);
             if (_shown.CanUse(Trick.Cat) && Near(P(_cat.At + new Vector2(0f, 40f)), 75f)) return Take(Grab.Cat, _cat.At + new Vector2(0f, 70f));
@@ -153,7 +153,7 @@ namespace GameProject {
         private void UpdateAsk(float dt) {
             _pokeTime += dt;
             _sinceMove += dt;
-            if (_scripts.Count > 0 || _night.Ending != null || _grab != Grab.None || _picked != null) {
+            if (_scripts.Any || _night.Ending != null || _grab != Grab.None || _picked != null) {
                 _asking = Trick.None;
                 return;
             }

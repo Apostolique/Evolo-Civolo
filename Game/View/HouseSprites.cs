@@ -20,32 +20,8 @@ namespace GameProject {
             _sheet.Prepare();
         }
 
-        /// <param name="run">1 when the legs are going.</param>
-        /// <param name="fright">1 with both arms up and a big open mouth.</param>
-        private void Body(float t, Color shirt, Color legs, float run, float fright) {
-            float step = MathF.Sin(t * 18f) * run;
-            float shiver = MathF.Sin(t * 60f) * 1.5f * fright;
-            _p.Line(-11, 36, -11 + step * 20, 6 + MathF.Max(0f, -step) * 14, 8, legs);
-            _p.Line(11, 36, 11 - step * 20, 6 + MathF.Max(0f, step) * 14, 8, legs);
-            for (int i = -1; i <= 1; i += 2) {
-                float reach = MathHelper.Lerp(34, 48, fright), high = MathHelper.Lerp(48 + step * i * 14, 128, fright);
-                _p.Line(i * 20, 78, i * reach + shiver, high, 7, shirt);
-                _p.Circle(i * reach + shiver, high, 8, _skin);
-            }
-            _p.Box(0, 62, 52, 58, shirt, 20);
-            _p.Circle(shiver, 114, 28, _skin);
-            Face(shiver + 8, 114, fright);
-        }
-        private void Face(float x, float y, float fright) {
-            float r = 3.6f + 2f * fright;
-            _p.Eye(x - 9, y + 3, r);
-            _p.Eye(x + 9, y + 3, r);
-            if (fright > 0.5f) _p.Oval(x, y - 13, 6, 9, Palette.Hex(0x7A2B3A));
-            else _p.Arc(x, y - 7, MathF.PI * 1.15f, MathF.PI * 1.85f, 6, 1.6f, Palette.Ink);
-        }
-
         public void Cook(float t, float run, float fright) {
-            Body(t, Palette.Cream, Palette.Hex(0x4B5A8C), run, fright);
+            _art.Body(t, Palette.Cream, Palette.Hex(0x4B5A8C), run, fright);
             _p.Box(0, 52, 38, 42, Palette.Red, 8);
             _p.Box(0, 142, 46, 20, Color.White, 5);
             _p.Circle(-16, 160, 16, Color.White);
@@ -69,14 +45,14 @@ namespace GameProject {
             Color gown = Palette.Hex(0x7FA8DC);
             if (sitting) {
                 _p.Line(6, 42, 44, 42, 10, gown);
-                _p.Line(44, 42, 46, 8, 8, _skin);
+                _p.Line(44, 42, 46, 8, 8, Palette.Skin);
                 _p.Oval(52, 6, 15, 8, Palette.Red);
                 _p.Box(0, 66, 50, 58, gown, 20);
                 _p.Line(16, 80, 42, 58, 7, gown);
-                _p.Circle(2, 116, 27, _skin);
-                Face(12, 117, 0f);
+                _p.Circle(2, 116, 27, Palette.Skin);
+                _art.Face(12, 117, 0f);
             } else {
-                Body(t, gown, _skin, run, fright);
+                _art.Body(t, gown, Palette.Skin, run, fright);
             }
             Color beard = Palette.Hex(0xE9E4F2);
             float drop = 8f * fright;
@@ -97,7 +73,7 @@ namespace GameProject {
         public void Kid(float t, float run, float fright) {
             Frame f = _p.F;
             _p.F = f.Move(0, 0, 0, 0.76f);
-            Body(t, Palette.Hex(0x59C2A8), Palette.Hex(0x59C2A8), run, fright);
+            _art.Body(t, Palette.Hex(0x59C2A8), Palette.Hex(0x59C2A8), run, fright);
             _p.Line(-18, 70, 18, 70, 3, Palette.Hex(0x3E9C86));
             _p.Line(-20, 54, 20, 54, 3, Palette.Hex(0x3E9C86));
             Hair(0, 114);
@@ -120,7 +96,7 @@ namespace GameProject {
             _p.Oval(74, 72, 32, 15, Color.White);
             if (kid == GameProject.Kid.Asleep) {
                 float breath = MathF.Sin(t * 1.8f) * 2f;
-                _p.Circle(64, 88, 21, _skin);
+                _p.Circle(64, 88, 21, Palette.Skin);
                 Frame f = _p.F;
                 _p.F = f.Move(64, 88, 1.35f, 0.78f);
                 Hair(0, 0);
@@ -383,17 +359,6 @@ namespace GameProject {
             _art.Flame(t, 0.3f);
             _p.F = f;
         }
-        public void Heart(float size, Color c) {
-            _p.Circle(-7 * size, 4 * size, 9 * size, c);
-            _p.Circle(7 * size, 4 * size, 9 * size, c);
-            _p.Triangle(-14.5f * size, 0, 14.5f * size, 0, 0, -17 * size, c, size);
-        }
-        /// <summary>The one that means someone's asleep.</summary>
-        public void Zed(float size, Color c) {
-            _p.Line(-8 * size, 9 * size, 8 * size, 9 * size, 2.6f * size, c);
-            _p.Line(8 * size, 9 * size, -8 * size, -9 * size, 2.6f * size, c);
-            _p.Line(-8 * size, -9 * size, 8 * size, -9 * size, 2.6f * size, c);
-        }
 
         /// <summary>A small house, whole or with a crack in it. It's as big as an icon.</summary>
         public void SmallHouse(bool cracked) {
@@ -453,7 +418,7 @@ namespace GameProject {
                     _p.F = f.Move(20, -30, 0, 0.55f, true);
                     Kid(0f, 0f, 0f);
                     _p.F = f.Move(4, 32);
-                    Heart(0.6f, Palette.Red);
+                    _art.Heart(0.6f, Palette.Red);
                     break;
                 case HouseEnding.NightLight:
                     _p.F = f.Move(0, -28, 0, 0.75f);
@@ -486,9 +451,9 @@ namespace GameProject {
                     break;
                 case HouseEnding.HeavySleeper:
                     _p.F = f.Move(-12, -12);
-                    Zed(1.5f, Palette.Ink);
+                    _art.Zed(1.5f, Palette.Ink);
                     _p.F = f.Move(18, 18);
-                    Zed(0.9f, Palette.Ink);
+                    _art.Zed(0.9f, Palette.Ink);
                     break;
                 default:
                     _p.F = f.Move(0, -4, 0, 0.38f);
@@ -498,7 +463,6 @@ namespace GameProject {
             _p.F = f;
         }
 
-        private static readonly Color _skin = Palette.Hex(0xF0B98A);
         private static readonly Color _fur = Palette.Hex(0xF2994A);
         private static readonly Color _dark = Palette.Hex(0xC96F2C);
         private static readonly Color _belly = Palette.Hex(0xFFE3BF);

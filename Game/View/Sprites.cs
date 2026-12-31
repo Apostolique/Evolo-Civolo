@@ -672,6 +672,43 @@ namespace GameProject {
             _p.Triangle(x - size * 0.86f, y + size * 0.5f, x + size * 0.86f, y + size * 0.5f, x, y + size * 2.1f, Palette.Water);
         }
 
+        /// <summary>A person without hair or a hat, looking to the right.</summary>
+        /// <param name="run">1 when the legs are going.</param>
+        /// <param name="fright">1 with both arms up and a big open mouth.</param>
+        public void Body(float t, Color shirt, Color legs, float run, float fright) {
+            float step = MathF.Sin(t * 18f) * run;
+            float shiver = MathF.Sin(t * 60f) * 1.5f * fright;
+            _p.Line(-11, 36, -11 + step * 20, 6 + MathF.Max(0f, -step) * 14, 8, legs);
+            _p.Line(11, 36, 11 - step * 20, 6 + MathF.Max(0f, step) * 14, 8, legs);
+            for (int i = -1; i <= 1; i += 2) {
+                float reach = MathHelper.Lerp(34, 48, fright), high = MathHelper.Lerp(48 + step * i * 14, 128, fright);
+                _p.Line(i * 20, 78, i * reach + shiver, high, 7, shirt);
+                _p.Circle(i * reach + shiver, high, 8, Palette.Skin);
+            }
+            _p.Box(0, 62, 52, 58, shirt, 20);
+            _p.Circle(shiver, 114, 28, Palette.Skin);
+            Face(shiver + 8, 114, fright);
+        }
+        public void Face(float x, float y, float fright) {
+            float r = 3.6f + 2f * fright;
+            _p.Eye(x - 9, y + 3, r);
+            _p.Eye(x + 9, y + 3, r);
+            if (fright > 0.5f) _p.Oval(x, y - 13, 6, 9, Palette.Hex(0x7A2B3A));
+            else _p.Arc(x, y - 7, MathF.PI * 1.15f, MathF.PI * 1.85f, 6, 1.6f, Palette.Ink);
+        }
+
+        public void Heart(float size, Color c) {
+            _p.Circle(-7 * size, 4 * size, 9 * size, c);
+            _p.Circle(7 * size, 4 * size, 9 * size, c);
+            _p.Triangle(-14.5f * size, 0, 14.5f * size, 0, 0, -17 * size, c, size);
+        }
+        /// <summary>The one that means someone's asleep.</summary>
+        public void Zed(float size, Color c) {
+            _p.Line(-8 * size, 9 * size, 8 * size, 9 * size, 2.6f * size, c);
+            _p.Line(8 * size, 9 * size, -8 * size, -9 * size, 2.6f * size, c);
+            _p.Line(-8 * size, -9 * size, 8 * size, -9 * size, 2.6f * size, c);
+        }
+
         /// <summary>A power as a small picture that fits in a circle with a radius of 50.</summary>
         public void Icon(Power power) {
             Frame f = _p.F;
