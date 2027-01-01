@@ -19,6 +19,9 @@ namespace GameProject {
             _pickle = new PickleSprites(_pen, _art);
             _supper = new SupperSprites(_pen, _art);
             _honeymoon = new HoneymoonSprites(_pen, _art);
+            _party = new PartySprites(_pen, _art);
+            _vanity = new VanitySprites(_pen, _art);
+            _rainbow = new RainbowSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -38,6 +41,9 @@ namespace GameProject {
                 new Level(Place.Pickle, "In a Pickle", "Light the lighthouse. You have a cucumber.", -_side, () => kit.Save.Pickle.Endings.Count, PickleEndings.Count, () => kit.Save.Pickle.Has(PickleEnding.GreenLight), () => _pickle.Planet(_time, _radius)),
                 new Level(Place.Supper, "Guest Star", "An asteroid is coming for dinner.", _side, () => kit.Save.Supper.Endings.Count, SupperEndings.Count, () => kit.Save.Supper.Has(SupperEnding.FiveStars), () => _supper.Planet(_time, _radius)),
                 new Level(Place.Honeymoon, "Love Bites", "Find the newlyweds a dinner for two.", -_side, () => kit.Save.Honeymoon.Endings.Count, HoneymoonEndings.Count, () => kit.Save.Honeymoon.Has(HoneymoonEnding.LoveAtFirstBite), () => _honeymoon.Planet(_time, _radius)),
+                new Level(Place.Party, "The End", "It all went wrong. Play it backward.", _side, () => kit.Save.Party.Endings.Count, PartyEndings.Count, () => kit.Save.Party.Has(PartyEnding.Surprise), () => _party.Planet(_time, _radius)),
+                new Level(Place.Vanity, "On Reflection", "She has one shoe. The ball is tonight.", -_side, () => kit.Save.Vanity.Endings.Count, VanityEndings.Count, () => kit.Save.Vanity.Has(VanityEnding.BelleOfTheBall), () => _vanity.Planet(_time, _radius)),
+                new Level(Place.Rainbow, "Over the Rainbow", "Get him to his gold. You have a rainbow.", _side, () => kit.Save.Rainbow.Endings.Count, RainbowEndings.Count, () => kit.Save.Rainbow.Has(RainbowEnding.PotOfGold), () => _rainbow.Planet(_time, _radius)),
             ];
         }
 
@@ -247,6 +253,9 @@ namespace GameProject {
         private readonly PickleSprites _pickle;
         private readonly SupperSprites _supper;
         private readonly HoneymoonSprites _honeymoon;
+        private readonly PartySprites _party;
+        private readonly VanitySprites _vanity;
+        private readonly RainbowSprites _rainbow;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 

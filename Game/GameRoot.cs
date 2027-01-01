@@ -140,6 +140,9 @@ namespace GameProject {
                     Place.Pickle => new PickleStage(_kit),
                     Place.Supper => new SupperStage(_kit),
                     Place.Honeymoon => new HoneymoonStage(_kit),
+                    Place.Party => new PartyStage(_kit),
+                    Place.Vanity => new VanityStage(_kit),
+                    Place.Rainbow => new RainbowStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };
