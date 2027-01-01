@@ -11,9 +11,9 @@ namespace GameProject {
         public FridgeStage(Kit kit) : base(kit, kit.Save.Fridge) {
             _set = new FridgeSprites(_pen, _art);
             _things = [_truck, _penguin, _mouse, _bread, _milk];
-            _run = new Errand(_solver);
+            _run = new Attempt<Fridge, Chore>(_solver, Fridge.New);
             foreach (Chore move in _progress.Moves) _run.TryDo(move);
-            Remember(_run.Ending);
+            Remember(_run.State.End);
             Resize(MinHeight);
             Snap();
         }
@@ -65,20 +65,20 @@ namespace GameProject {
         private bool Try(Chore move) {
             if (_scripts.Any) return false;
 
-            Fridge was = _run.Fridge;
+            Fridge was = _run.State;
             if (!_run.TryDo(move)) return false;
 
             _calm = 0f;
             _asking = null;
             _sinceMove = 0f;
             Persist();
-            _scripts.Run(Play(move, was, _run.Fridge));
+            _scripts.Run(Play(move, was, _run.State));
             return true;
         }
 
         private void Restart() {
-            PutAway(_run.Ending);
-            _run = new Errand(_solver);
+            PutAway(_run.State.End);
+            _run = new Attempt<Fridge, Chore>(_solver, Fridge.New);
             _scripts.Clear();
             Persist();
             _particles.Clear();
@@ -89,7 +89,7 @@ namespace GameProject {
 
         /// <summary>Shows everything the way it is, with nothing on its way anywhere.</summary>
         private void Snap() {
-            _shown = _run.Fridge;
+            _shown = _run.State;
             Settle();
             foreach (Thing thing in _things) thing.Land();
             _door.Set(1f);
@@ -180,30 +180,6 @@ namespace GameProject {
             }
         }
 
-        /// <summary>Someone who can go places. The height is from the floor.</summary>
-        private class Thing {
-            public Spring X, Y, A;
-
-            public Vector2 At(float floor) => new(X.Value, floor - Y.Value);
-            public Frame Frame(float floor, float scale = 1f) => new(At(floor), A.Value, scale);
-            public void Go(float x, float y, float a) {
-                X.Target = x;
-                Y.Target = y;
-                A.Target = a;
-            }
-            public void Put(float x, float y, float a) {
-                X.Set(x);
-                Y.Set(y);
-                A.Set(a);
-            }
-            public void Land() => Put(X.Target, Y.Target, A.Target);
-            public void Update(float dt) {
-                X.Update(dt, 130f, 17f);
-                Y.Update(dt, 130f, 17f);
-                A.Update(dt, 130f, 15f);
-            }
-        }
-
         private (Vector2 At, bool Flip) MousePose {
             get {
                 if (_end != FridgeEnding.HotStuff || !_mouseRuns && _scripts.Any) return (_mouse.At(_floor), false);
@@ -254,7 +230,7 @@ namespace GameProject {
         private readonly Thing _truck = new(), _penguin = new(), _mouse = new(), _bread = new(), _milk = new();
         private readonly Thing[] _things;
 
-        private Errand _run;
+        private Attempt<Fridge, Chore> _run;
         /// <summary>What's on the screen so far. It catches up with the rules during a script.</summary>
         private Fridge _shown;
         private FridgeEnding? _end;

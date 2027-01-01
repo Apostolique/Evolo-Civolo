@@ -134,6 +134,9 @@ namespace GameProject {
                     Place.Flight => new FlightStage(_kit),
                     Place.Bottle => new BottleStage(_kit),
                     Place.Fridge => new FridgeStage(_kit),
+                    Place.Snore => new SnoreStage(_kit),
+                    Place.Metro => new MetroStage(_kit),
+                    Place.Hair => new HairStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };

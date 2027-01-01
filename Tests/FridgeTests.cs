@@ -28,16 +28,16 @@ namespace Tests {
 
         public static TheoryData<FridgeEnding> AllEndings => [.. Enum.GetValues<FridgeEnding>()];
 
-        private static Errand Play(params Chore[] moves) {
-            var run = new Errand(new Solver<Fridge, Chore>());
+        private static Attempt<Fridge, Chore> Play(params Chore[] moves) {
+            var run = new Attempt<Fridge, Chore>(new Solver<Fridge, Chore>(), Fridge.New);
             foreach (Chore move in moves) Assert.True(run.TryDo(move), $"{move} did nothing");
             return run;
         }
 
         [Fact]
         public void TheGoodEndingWorks() {
-            Errand run = Play(Good);
-            Assert.True(run.Fridge.Won);
+            Attempt<Fridge, Chore> run = Play(Good);
+            Assert.True(run.State.Won);
             Assert.Equal(-1, run.Fatal);
         }
 
@@ -65,9 +65,9 @@ namespace Tests {
             var random = new Random(1);
             int won = 0;
             for (int i = 0; i < 20000; i++) {
-                var run = new Errand(solver);
-                while (run.Ending == null) run.TryDo(Fridge.Moves[random.Next(Fridge.Moves.Length)]);
-                if (run.Fridge.Won) won++;
+                var run = new Attempt<Fridge, Chore>(solver, Fridge.New);
+                while (run.State.End == null) run.TryDo(Fridge.Moves[random.Next(Fridge.Moves.Length)]);
+                if (run.State.Won) won++;
             }
             Assert.InRange(won, 0, 20);
         }
@@ -94,8 +94,8 @@ namespace Tests {
         [Theory]
         [MemberData(nameof(AllEndings))]
         public void EachEndingHasARun(FridgeEnding ending) {
-            Errand run = Play(Runs[ending]);
-            Assert.Equal(ending, run.Ending);
+            Attempt<Fridge, Chore> run = Play(Runs[ending]);
+            Assert.Equal(ending, run.State.End);
             Assert.Equal(ending == FridgeEnding.SpecialDelivery, run.Fatal < 0);
             Assert.False(run.TryDo(Close));
         }

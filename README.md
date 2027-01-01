@@ -34,6 +34,18 @@ A snail wants to go to the moon, and all there is on the table is a water bottle
 
 Someone parked a truck in the fridge. Nobody in there moves while the light is on, so close the door and see what they do in the dark. The dial picks whether the night is cold or warm. There's a penguin in the freezer, a mouse in the back, and 12 ways for it to end.
 
+### Sound Asleep
+
+One of them snores and the other one would like to sleep. Every move comes with a breath, in then out, so whatever you hold over that mouth goes down or up. There's a dog outside, an alarm clock that's getting closer, and 12 ways for it to end.
+
+### Mind the Cow
+
+A cow takes the metro to the meadow, 4 stops away. She eats something on every ride and it turns into milk. The bubble shows what's next on the menu. There's an inspector on the line and 11 ways for the trip to end.
+
+### Bad Hair Day
+
+A llama has a hair contest to win on top of a mountain. You can cut, wash, dry and curl, once each, and the order makes the hairdo. There are 16 of them and the judges have an opinion on each one.
+
 ## Controls
 
 Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. If you wait a bit, things take turns showing how they move. Touch the screen during an animation to speed it up. Hold the arrow to start over.
@@ -59,7 +71,7 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 
 ## How it's made
 
-* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, `Bottle` is the whole table, `Fridge` is the whole fridge, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
+* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, `Bottle` is the whole table, `Fridge` is the whole fridge, `Snore` is the whole bedroom, `Metro` is the whole train, `Hairdo` is the hair, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
 * `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes). `Stage` has what every level shares: the moves at the bottom, the medals, and the card at the end.
 * The planet is in `Scene`. The little scenes that play when a move meets something on the planet are in `Scene.Skits.cs`. The ones for moves that don't change anything have a few versions each, in `Scene.Takes.cs`. The people who dig tunnels while you play are in `Scene.Burrows.cs`.
 * The house is in `HouseStage`. `HouseStage.Skits.cs` has a small script for each move that walks everyone around.
@@ -68,7 +80,8 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 * The plane is in `FlightStage`, split like the island. Everyone in it is drawn in the plane's own frame, so they tip with it.
 * The bottle is in `BottleStage`, split the same way. `BottleSprites` keeps the water level, whichever way the bottle goes.
 * The fridge is in `FridgeStage`, split the same way.
-* To add a level, write its rules (as an `IPuzzle` if it should be solvable by the tests), draw it in a class that inherits from `Stage<TMove, TEnding>`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
+* The bedroom is in `SnoreStage`, the metro in `MetroStage`, and the hair contest in `HairStage`. They inherit from `PuzzleStage`, which has the hands, the hints and the drawing order. Each level gives it a list of what can be grabbed and a script for each move.
+* To add a level, write its rules as an `IPuzzle`, draw it in a class that inherits from `PuzzleStage`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
 * `Game/Audio` makes the sounds from scratch when the game loads.
 
 To save the battery, the game runs at 60 fps while something is happening, 30 fps when nobody touches it, then 15 fps, and it stops drawing after a minute and a half.

@@ -41,7 +41,7 @@ namespace GameProject {
                 case Pressed.Something: return Grab.Used;
                 case Pressed.Restart: return Grab.Restart;
             }
-            if (_scripts.Any || _run.Ending != null) return Grab.None;
+            if (_scripts.Any || _run.State.End != null) return Grab.None;
 
             if (_shown.HasCheese && Near(CheeseSpot - new Vector2(0f, 32f), 72f)) return Take(Grab.Cheese, CheeseSpot - new Vector2(0f, 30f));
             if (_shown.HasSauce && Near(SauceSpot - new Vector2(0f, 62f), 84f)) {
@@ -188,7 +188,7 @@ namespace GameProject {
         private void UpdateAsk(float dt) {
             _pokeTime += dt;
             _sinceMove += dt;
-            if (_scripts.Any || _run.Ending != null || _grab != Grab.None || _picked != null) {
+            if (_scripts.Any || _run.State.End != null || _grab != Grab.None || _picked != null) {
                 _asking = null;
                 return;
             }

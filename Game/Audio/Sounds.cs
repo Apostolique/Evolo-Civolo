@@ -44,6 +44,21 @@ namespace GameProject {
             });
             _beep = Make(0.36f, t => Square(t < 0.1f ? 880 : t < 0.2f ? 1174.66f : 1567.98f, t) * 0.16f * Fade(t, 0.36f));
             _ding = Make(1.3f, t => (Bell(587.33f, t) + (t > 0.32f ? Bell(466.16f, t - 0.32f) : 0)) * 0.42f);
+            _snoreIn = Make(0.9f, t => (Square(46 + 14 * t, t) * 0.3f + _low.Next(0.35f) * 0.9f) * (0.55f + 0.45f * Square(23, t)) * MathF.Min(1, t * 5) * Fade(t, 0.9f));
+            _snoreOut = Make(0.8f, t => (Sine(520 - 260 * t, t) * 0.22f + _low.Next(0.2f) * 0.7f) * MathF.Min(1, t * 10) * Fade(t, 0.8f));
+            _moo = Make(1.1f, t => {
+                float hz = 128 + 46 * MathF.Sin(MathF.PI * MathF.Min(1f, t / 0.9f));
+                return (Sine(hz, t) * 0.35f + Sine(hz * 2, t) * 0.25f + Sine(hz * 3, t) * 0.16f + Square(hz, t) * 0.05f) * MathF.Min(1, t * 9) * Fade(t, 1.1f);
+            });
+            _bleat = Make(0.7f, t => (Square(330, t) * 0.14f + Sine(330, t) * 0.3f + Sine(660, t) * 0.14f) * (0.6f + 0.4f * Sine(11, t)) * MathF.Min(1, t * 18) * Fade(t, 0.7f));
+            _tune = Make(1.9f, t => {
+                float s = 0;
+                for (int i = 0; i < _lullaby.Length; i++) {
+                    float at = t - i * 0.22f;
+                    if (at > 0f && at < 0.3f) s += (Square(392f * MathF.Pow(2, _lullaby[i] / 12f), at) * 0.12f + Sine(392f * MathF.Pow(2, _lullaby[i] / 12f), at) * 0.3f) * MathF.Min(1, at * 40) * Fade(at, 0.3f);
+                }
+                return s;
+            });
             _tada = Make(1.3f, t => (Bell(523.25f, t) + (t > 0.12f ? Bell(659.25f, t - 0.12f) + Bell(783.99f, t - 0.12f) + Bell(1046.5f, t - 0.12f) : 0)) * 0.3f);
             _chime = Make(1.1f, t => Bell(523.25f, t) * 0.5f);
             _lost = Make(1.6f, t => (Bell(311.13f, t) + (t > 0.28f ? Bell(261.63f, t - 0.28f) : 0) + (t > 0.62f ? Bell(196f, t - 0.62f) : 0)) * 0.42f);
@@ -89,6 +104,12 @@ namespace GameProject {
         public void Beep(float pitch = 0f) => Play(_beep, 0.5f, 0.03f, pitch);
         /// <summary>The seat belt sign.</summary>
         public void Ding() => Play(_ding, 0.7f, 0f);
+        public void SnoreIn() => Play(_snoreIn, 0.6f, 0.06f);
+        public void SnoreOut() => Play(_snoreOut, 0.5f, 0.06f);
+        public void Moo(float pitch = 0f) => Play(_moo, 0.7f, 0.05f, pitch);
+        public void Bleat(float pitch = 0f) => Play(_bleat, 0.6f, 0.06f, pitch);
+        /// <summary>A lullaby on a harmonica.</summary>
+        public void Tune() => Play(_tune, 0.7f, 0f);
         public void Tada() => Play(_tada, 0.8f, 0f);
         public void Lost() => Play(_lost, 0.7f, 0f);
         public void Won() => Play(_won, 0.9f, 0f);
@@ -142,8 +163,10 @@ namespace GameProject {
         private static readonly int[] _scale = [-12, -10, -8, -5, -3, 0, 2, 4, 7, 9, 12];
         private static readonly int[] _fanfare = [0, 4, 7, 12, 7, 12, 16, 19, 24];
 
+        private static readonly int[] _lullaby = [4, 4, 7, 4, 4, 7, 12, 11];
+
         private readonly Noise _low = new(1);
         private readonly Noise _low2 = new(2);
-        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _crack, _cluck, _ribbit, _beep, _ding, _tada, _chime, _lost, _won;
+        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _crack, _cluck, _ribbit, _beep, _ding, _snoreIn, _snoreOut, _moo, _bleat, _tune, _tada, _chime, _lost, _won;
     }
 }

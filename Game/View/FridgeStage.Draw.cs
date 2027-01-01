@@ -265,6 +265,6 @@ namespace GameProject {
             }
         }
 
-        private bool Usable => _run.Ending == null;
+        private bool Usable => _run.State.End == null;
     }
 }

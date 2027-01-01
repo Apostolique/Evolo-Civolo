@@ -13,6 +13,9 @@ namespace GameProject {
             _plane = new FlightSprites(_pen, _art);
             _bottle = new BottleSprites(_pen, _art);
             _fridge = new FridgeSprites(_pen, _art);
+            _snore = new SnoreSprites(_pen, _art);
+            _metro = new MetroSprites(_pen, _art);
+            _hair = new HairSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -26,6 +29,9 @@ namespace GameProject {
                 new Level(Place.Flight, "Nosedive", "Someone should be flying this thing.", -_side, () => kit.Save.Flight.Endings.Count, FlightEndings.Count, () => kit.Save.Flight.Has(FlightEnding.SmoothLanding), () => _plane.Planet(_time, _radius)),
                 new Level(Place.Bottle, "Bottled Up", "The snail wants to go to the moon.", _side, () => kit.Save.Bottle.Endings.Count, BottleEndings.Count, () => kit.Save.Bottle.Has(BottleEnding.OneSmallSlime), () => _bottle.Planet(_time, _radius)),
                 new Level(Place.Fridge, "Cold Start", "Get this truck out of my fridge.", -_side, () => kit.Save.Fridge.Endings.Count, FridgeEndings.Count, () => kit.Save.Fridge.Has(FridgeEnding.SpecialDelivery), () => _fridge.Planet(_time, _radius)),
+                new Level(Place.Snore, "Sound Asleep", "Get some sleep. He already is.", _side, () => kit.Save.Snore.Endings.Count, SnoreEndings.Count, () => kit.Save.Snore.Has(SnoreEnding.Lullaby), () => _snore.Planet(_time, _radius)),
+                new Level(Place.Metro, "Mind the Cow", "She has to get off at the meadow.", -_side, () => kit.Save.Metro.Endings.Count, MetroEndings.Count, () => kit.Save.Metro.Has(MetroEnding.GreenerPastures), () => _metro.Planet(_time, _radius)),
+                new Level(Place.Hair, "Bad Hair Day", "Win the hair contest on the mountain.", _side, () => kit.Save.Hair.Endings.Count, HairEndings.Count, () => kit.Save.Hair.Has(HairEnding.BestInShow), () => _hair.Planet(_time, _radius)),
             ];
         }
 
@@ -229,6 +235,9 @@ namespace GameProject {
         private readonly FlightSprites _plane;
         private readonly BottleSprites _bottle;
         private readonly FridgeSprites _fridge;
+        private readonly SnoreSprites _snore;
+        private readonly MetroSprites _metro;
+        private readonly HairSprites _hair;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 
