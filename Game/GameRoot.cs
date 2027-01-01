@@ -131,6 +131,7 @@ namespace GameProject {
                     Place.House => new HouseStage(_kit),
                     Place.Island => new IslandStage(_kit),
                     Place.Egg => new EggStage(_kit),
+                    Place.Flight => new FlightStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };

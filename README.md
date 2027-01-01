@@ -22,6 +22,10 @@ Someone is stuck on a small island and the water comes up with every move. It br
 
 There's an egg in a nest and four things to do to it: warm it, water it, zap it and rock it. You can't lose, and each of the 24 orders ends in a different way. The first thing picks what hatches, the second one changes it, the third one gives it something to do, and the last one gets it going. The endings you haven't found show up as shadows. Tap one for a clue.
 
+### Nosedive
+
+The captain fell asleep in a chair with wheels, at the wrong end of the plane. Tip the plane and whatever is on wheels rolls, but the plane also goes up or down with it. The coffee cart is locked in place until the kid breaks the lock, and the kid only gets up when the seat belt sign is off. There's also a giraffe in the hold, and its head is in the aisle. There are 14 ways for the flight to end.
+
 ## Controls
 
 Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. If you wait a bit, things take turns showing how they move. Touch the screen during an animation to speed it up. Hold the arrow to start over.
@@ -47,12 +51,13 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 
 ## How it's made
 
-* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, and `Egg` is what was done to the egg. `Solver` works on the first three and knows if the good ending can still be reached.
+* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
 * `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes). `Stage` has what every level shares: the moves at the bottom, the medals, and the card at the end.
 * The planet is in `Scene`. The little scenes that play when a move meets something on the planet are in `Scene.Skits.cs`. The ones for moves that don't change anything have a few versions each, in `Scene.Takes.cs`. The people who dig tunnels while you play are in `Scene.Burrows.cs`.
 * The house is in `HouseStage`. `HouseStage.Skits.cs` has a small script for each move that walks everyone around.
 * The island is in `IslandStage`, split the same way. `Actor` and `Scripts` are what both of them use to move everyone around.
 * The egg is in `EggStage`. What it turns into is in `EggSprites`: the creatures, then what each of the 24 does in `EggSprites.Lives.cs`, and what's around them in `EggSprites.Sets.cs`.
+* The plane is in `FlightStage`, split like the island. Everyone in it is drawn in the plane's own frame, so they tip with it.
 * To add a level, write its rules (as an `IPuzzle` if it should be solvable by the tests), draw it in a class that inherits from `Stage<TMove, TEnding>`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
 * `Game/Audio` makes the sounds from scratch when the game loads.
 

@@ -43,6 +43,7 @@ namespace GameProject {
                 return Square(150 + 420 * at, at) * (0.5f + 0.5f * Square(38, at)) * 0.34f * MathF.Min(1, at * 40) * MathF.Exp(-7 * at) * Fade(t, 0.42f);
             });
             _beep = Make(0.36f, t => Square(t < 0.1f ? 880 : t < 0.2f ? 1174.66f : 1567.98f, t) * 0.16f * Fade(t, 0.36f));
+            _ding = Make(1.3f, t => (Bell(587.33f, t) + (t > 0.32f ? Bell(466.16f, t - 0.32f) : 0)) * 0.42f);
             _tada = Make(1.3f, t => (Bell(523.25f, t) + (t > 0.12f ? Bell(659.25f, t - 0.12f) + Bell(783.99f, t - 0.12f) + Bell(1046.5f, t - 0.12f) : 0)) * 0.3f);
             _chime = Make(1.1f, t => Bell(523.25f, t) * 0.5f);
             _lost = Make(1.6f, t => (Bell(311.13f, t) + (t > 0.28f ? Bell(261.63f, t - 0.28f) : 0) + (t > 0.62f ? Bell(196f, t - 0.62f) : 0)) * 0.42f);
@@ -86,6 +87,8 @@ namespace GameProject {
         public void Cluck(float pitch = 0f) => Play(_cluck, 0.6f, 0.05f, pitch);
         public void Ribbit(float pitch = 0f) => Play(_ribbit, 0.6f, 0.05f, pitch);
         public void Beep(float pitch = 0f) => Play(_beep, 0.5f, 0.03f, pitch);
+        /// <summary>The seat belt sign.</summary>
+        public void Ding() => Play(_ding, 0.7f, 0f);
         public void Tada() => Play(_tada, 0.8f, 0f);
         public void Lost() => Play(_lost, 0.7f, 0f);
         public void Won() => Play(_won, 0.9f, 0f);
@@ -141,6 +144,6 @@ namespace GameProject {
 
         private readonly Noise _low = new(1);
         private readonly Noise _low2 = new(2);
-        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _crack, _cluck, _ribbit, _beep, _tada, _chime, _lost, _won;
+        private readonly SoundEffect _tick, _thud, _pop, _boing, _sizzle, _buzz, _roar, _quack, _boom, _splash, _rain, _zap, _shine, _whoosh, _bong, _meow, _shriek, _boo, _creak, _wave, _lurk, _horn, _crack, _cluck, _ribbit, _beep, _ding, _tada, _chime, _lost, _won;
     }
 }
