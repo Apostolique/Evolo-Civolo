@@ -143,6 +143,8 @@ namespace GameProject {
                     Place.Party => new PartyStage(_kit),
                     Place.Vanity => new VanityStage(_kit),
                     Place.Rainbow => new RainbowStage(_kit),
+                    Place.Zoo => new ZooStage(_kit),
+                    Place.Prison => new PrisonStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };

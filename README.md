@@ -70,6 +70,14 @@ Someone lost a shoe and the ball is tonight. There's a mirror in the bedroom, an
 
 A leprechaun wants to get to his gold, with a dragon, a river, a gate and a troll on the way. Put a color of the rainbow on the sun, and whatever has that color isn't there anymore. Once he starts walking, he doesn't stop. There are 11 ways for his day to end.
 
+### Second Thoughts
+
+An elephant wants a bath, and she's locked in her cage. Everyone at the zoo does what's in their thought bubble. Drag a thought onto someone else to copy it, and they'll forget what they had in mind. There are 14 ways for it to go.
+
+### Cry Me a River
+
+A prisoner's only way out is a window near the ceiling. He can float up to it if he cries enough, but there's a hole in the floor and an iron ball chained to his foot. There are 10 ways for the night to end.
+
 ## Controls
 
 Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. If you wait a bit, things take turns showing how they move. Touch the screen during an animation to speed it up. Hold the arrow to start over.
@@ -95,7 +103,7 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 
 ## How it's made
 
-* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, `Bottle` is the whole table, `Fridge` is the whole fridge, `Snore` is the whole bedroom, `Metro` is the whole train, `Hairdo` is the hair, `Pickle` is the whole lighthouse, `Supper` is the whole dinner, `Honeymoon` is the whole campsite, `Party` is the whole party, `Vanity` is the lady and her reflection, `Rainbow` is the whole way to the gold, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
+* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, `Bottle` is the whole table, `Fridge` is the whole fridge, `Snore` is the whole bedroom, `Metro` is the whole train, `Hairdo` is the hair, `Pickle` is the whole lighthouse, `Supper` is the whole dinner, `Honeymoon` is the whole campsite, `Party` is the whole party, `Vanity` is the lady and her reflection, `Rainbow` is the whole way to the gold, `Zoo` is what everyone at the zoo thinks, `Prison` is the whole cell, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
 * `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes). `Stage` has what every level shares: the moves at the bottom, the medals, and the card at the end.
 * The planet is in `Scene`. The little scenes that play when a move meets something on the planet are in `Scene.Skits.cs`. The ones for moves that don't change anything have a few versions each, in `Scene.Takes.cs`. The people who dig tunnels while you play are in `Scene.Burrows.cs`.
 * The house is in `HouseStage`. `HouseStage.Skits.cs` has a small script for each move that walks everyone around.
@@ -104,7 +112,7 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 * The plane is in `FlightStage`, split like the island. Everyone in it is drawn in the plane's own frame, so they tip with it.
 * The bottle is in `BottleStage`, split the same way. `BottleSprites` keeps the water level, whichever way the bottle goes.
 * The fridge is in `FridgeStage`, split the same way.
-* The bedroom is in `SnoreStage`, the metro in `MetroStage`, the hair contest in `HairStage`, the lighthouse in `PickleStage`, the dinner in `SupperStage`, the campsite in `HoneymoonStage`, the party in `PartyStage`, the mirror in `VanityStage`, and the rainbow in `RainbowStage`. They inherit from `PuzzleStage`, which has the hands, the hints and the drawing order. Each level gives it a list of what can be grabbed and a script for each move.
+* The bedroom is in `SnoreStage`, the metro in `MetroStage`, the hair contest in `HairStage`, the lighthouse in `PickleStage`, the dinner in `SupperStage`, the campsite in `HoneymoonStage`, the party in `PartyStage`, the mirror in `VanityStage`, the rainbow in `RainbowStage`, the zoo in `ZooStage`, and the prison in `PrisonStage`. They inherit from `PuzzleStage`, which has the hands, the hints and the drawing order. Each level gives it a list of what can be grabbed and a script for each move.
 * To add a level, write its rules as an `IPuzzle`, draw it in a class that inherits from `PuzzleStage`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
 * `Game/Audio` makes the sounds from scratch when the game loads.
 

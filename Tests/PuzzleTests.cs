@@ -13,6 +13,8 @@ namespace Tests {
         /// <summary>The last move of each one is the one that ends it.</summary>
         protected abstract Dictionary<TEnding, TMove[]> Runs { get; }
         protected abstract (string Name, string Line) Text(TEnding ending);
+        /// <summary>Other ways that are just as short, when there are some.</summary>
+        protected virtual TMove[][] Others => [];
         /// <summary>Out of 20000 tries.</summary>
         protected virtual int MostLucky => 20;
 
@@ -41,7 +43,7 @@ namespace Tests {
             }
             Walk(Start, []);
             Assert.NotEmpty(found);
-            Assert.All(found, way => Assert.Equal(Good.Order(), way.Order()));
+            Assert.All(found, way => Assert.Contains([Good, .. Others], known => known.Order().SequenceEqual(way.Order())));
         }
 
         [Fact]
