@@ -64,6 +64,7 @@ namespace GameProject {
 
         // The breath that comes next, all the time.
         protected override void Trail(float dt) {
+            if (_lamp.Moving || _dawn.Moving) _skyIsOld = true;
             if (_end is null && !_scripts.Any && !_shown.IsMusic) {
                 float strong = 0.25f + 0.75f * _mouth.Clamped;
                 for (int i = 0; _shown.BreathesOut && i < Times(13f * strong, dt); i++) Breath(true, 0.6f);

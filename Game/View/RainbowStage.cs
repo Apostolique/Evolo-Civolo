@@ -89,7 +89,7 @@ namespace GameProject {
         }
 
         protected override void Trail(float dt) {
-            if (_night.Moving) _skyIsOld = true;
+            if (_night.Moving || _skyLight != _shown.Light) _skyIsOld = true;
             _flash = MathF.Max(0f, _flash - dt * 2.5f);
             if (_end == RainbowEnding.PotOfGold) for (int i = 0; i < Times(14f, dt); i++) _particles.Add(Spot(PotX + Particles.Range(-30f, 30f), Path + 130f), new Vector2(Particles.Range(-330f, 130f), Particles.Range(-800f, -460f)), 1.7f, 12f, i % 2 == 0 ? RainbowSprites.Yellow : Palette.Hex(0xFFE99A), 900f);
             if (_mood == RainbowSprites.Mood.Sooty) for (int i = 0; i < Times(6f, dt); i++) _particles.Add(_man.At(_floor) + new Vector2(Particles.Range(-20f, 20f), -150f), new Vector2(0f, -90f), 1.4f, 11f, new Color(Palette.Hex(0x4A3A56), 0.6f), 0f, 0f, 14f);
@@ -143,6 +143,8 @@ namespace GameProject {
         private readonly RainbowSprites _set;
         private readonly Thing _man, _sun, _key, _can;
         private readonly Soft _arc, _paint, _night;
+        /// <summary>The color that the land was last drawn in.</summary>
+        private Hue _skyLight;
         /// <summary>How much of what has that color can be seen.</summary>
         private readonly Soft[] _seen = new Soft[5];
         private readonly Grip _cloudGrip, _sunGrip, _paintGrip, _keyGrip, _manGrip;

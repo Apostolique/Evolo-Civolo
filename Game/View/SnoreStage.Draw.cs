@@ -7,34 +7,43 @@ namespace GameProject {
             _skyIsOld = false;
             _pen.Sb.Begin(view);
             _pen.Alpha = 1f;
-            _pen.Sb.FillRectangle(new Vector2(-4000f, -200f), new Vector2(9000f, 5000f), Palette.Hex(0x7A3F68));
-            for (int i = -30; i < 50; i++) if (i % 2 == 0) _pen.Sb.FillRectangle(new Vector2(i * 72f, -200f), new Vector2(72f, _floor + 200f), Palette.Hex(0x71385F));
-            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 1075f - 200f), new Vector2(9000f, 200f), Palette.Hex(0x4A2647));
-            _pen.Sb.FillRectangle(new Vector2(-4000f, -200f), new Vector2(9000f, _floor - 1075f + 200f), Palette.Hex(0x4A2647));
-            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 1083f), new Vector2(9000f, 16f), Palette.Hex(0xF7E3C0));
-            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 60f), new Vector2(9000f, 40f), Palette.Hex(0xF7E3C0));
+            _pen.Light = Night;
+            _pen.Sb.FillRectangle(new Vector2(-4000f, -200f), new Vector2(9000f, 5000f), _pen.Ink(Palette.Hex(0x7A3F68)));
+            for (int i = -30; i < 50; i++) if (i % 2 == 0) _pen.Sb.FillRectangle(new Vector2(i * 72f, -200f), new Vector2(72f, _floor + 200f), _pen.Ink(Palette.Hex(0x71385F)));
+            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 1075f - 200f), new Vector2(9000f, 200f), _pen.Ink(Palette.Hex(0x4A2647)));
+            _pen.Sb.FillRectangle(new Vector2(-4000f, -200f), new Vector2(9000f, _floor - 1075f + 200f), _pen.Ink(Palette.Hex(0x4A2647)));
+            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 1083f), new Vector2(9000f, 16f), _pen.Ink(Palette.Hex(0xF7E3C0)));
+            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 60f), new Vector2(9000f, 40f), _pen.Ink(Palette.Hex(0xF7E3C0)));
             _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 24f), new Vector2(9000f, 4000f), Palette.Hex(0x2C1B3A));
-            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 24f), new Vector2(9000f, 90f), Palette.Hex(0xA8633F));
-            for (int i = -20; i < 32; i++) _pen.Sb.FillLine(new Vector2(i * 150f, _floor + 8f + i * i % 2 * 30f), new Vector2(i * 150f + 90f, _floor + 8f + i * i % 2 * 30f), 2.5f, Palette.Hex(0x8C4E33));
-            _pen.Sb.FillEllipse(new Vector2(540f, _floor + 20f), 470f, 32f, Palette.Hex(0xE8507E));
-            _pen.Sb.FillEllipse(new Vector2(540f, _floor + 20f), 420f, 24f, Palette.Hex(0xF58BA8));
+            _pen.Sb.FillRectangle(new Vector2(-4000f, _floor - 24f), new Vector2(9000f, 90f), _pen.Ink(Palette.Hex(0xA8633F)));
+            for (int i = -20; i < 32; i++) _pen.Sb.FillLine(new Vector2(i * 150f, _floor + 8f + i * i % 2 * 30f), new Vector2(i * 150f + 90f, _floor + 8f + i * i % 2 * 30f), 2.5f, _pen.Ink(Palette.Hex(0x8C4E33)));
+            _pen.Sb.FillEllipse(new Vector2(540f, _floor + 20f), 470f, 32f, _pen.Ink(Palette.Hex(0xE8507E)));
+            _pen.Sb.FillEllipse(new Vector2(540f, _floor + 20f), 420f, 24f, _pen.Ink(Palette.Hex(0xF58BA8)));
+            _pen.Light = Color.White;
             _pen.Sb.End();
         }
 
+        /// <summary>White while the lamp is on. The room gets darker without it, and whoever is in it doesn't.</summary>
+        private Color Night => Color.Lerp(Color.White, Palette.Hex(0x7D74B4), (1f - _lamp.Clamped) * (1f - _dawn.Clamped));
+
         protected override void DrawScene() {
-            float dark = 1f - _lamp.Clamped, day = _dawn.Clamped;
+            float day = _dawn.Clamped;
             DrawWindow(day);
             DrawShelf();
 
             var floor = new Frame(new Vector2(0f, _floor));
             _pen.F = floor;
+            _pen.Light = Night;
             _set.BedBack();
+            _pen.Light = Color.White;
             DrawYou();
             if (_shown.PillowIsUnder) DrawPillow();
             bool floats = _end == SnoreEnding.HotAir;
             if (!floats) DrawHead();
             _pen.F = floor;
+            _pen.Light = Night;
             _set.Blanket(_belly.Value + (_end != null ? 0f : MathF.Sin(_time * 2f) * 0.04f) + Poked(_head, 0.1f), !floats);
+            _pen.Light = Color.White;
             DrawInBelly();
             if (_end == SnoreEnding.BearHug) {
                 // One arm over whoever is there.
@@ -54,11 +63,6 @@ namespace GameProject {
                 _set.Balloon(_time);
             }
 
-            if (dark > 0.01f && day < 0.99f) {
-                _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, 6000f), new Color(Palette.Hex(0x120C33), 0.44f * dark * (1f - day)));
-                _pen.F = new Frame(WindowAt + new Vector2(-70f, -110f));
-                _pen.Circle(0, 0, 44, new Color(Palette.Hex(0xFFF0BF), 0.25f * dark * (1f - day)));
-            }
             if (day > 0.01f) _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, 6000f), new Color(Palette.Hex(0xFFC46B), 0.16f * day));
             DrawNotes();
             DrawZeds();
@@ -68,8 +72,10 @@ namespace GameProject {
             _pen.F = new Frame(WindowAt);
             Usable(true, () => _set.Window(_window.Value, day, () => Outside(day)));
             _pen.F = new Frame(WindowAt);
+            _pen.Light = Night;
             _set.Curtain(-1f);
             _set.Curtain(1f);
+            _pen.Light = Color.White;
             if (!_shown.NoseIsPinned && !IsHeld(_pinGrip)) {
                 _pen.F = new Frame(PinSpot - new Vector2(0f, 30f * Tug(Hush.Pin)), 0.2f, 1.15f);
                 Usable(true, () => _set.Pin(0, 0));
@@ -100,9 +106,11 @@ namespace GameProject {
         }
 
         private void DrawShelf() {
-            _pen.Sb.FillRectangle(new Vector2(480f, _floor - 872f), new Vector2(260f, 20f), Palette.Hex(0xC9764A), 6f);
-            _pen.Sb.FillRectangle(new Vector2(480f, _floor - 854f), new Vector2(260f, 6f), Palette.Hex(0x9C5136), 3f);
-            for (int i = 0; i < 2; i++) _pen.Sb.FillRectangle(new Vector2(510f + i * 180f, _floor - 850f), new Vector2(16f, 34f), Palette.Hex(0x9C5136), 5f);
+            _pen.Light = Night;
+            _pen.Sb.FillRectangle(new Vector2(480f, _floor - 872f), new Vector2(260f, 20f), _pen.Ink(Palette.Hex(0xC9764A)), 6f);
+            _pen.Sb.FillRectangle(new Vector2(480f, _floor - 854f), new Vector2(260f, 6f), _pen.Ink(Palette.Hex(0x9C5136)), 3f);
+            for (int i = 0; i < 2; i++) _pen.Sb.FillRectangle(new Vector2(510f + i * 180f, _floor - 850f), new Vector2(16f, 34f), _pen.Ink(Palette.Hex(0x9C5136)), 5f);
+            _pen.Light = Color.White;
             if (_hole.Value > 0.02f) {
                 _pen.F = new Frame(new Vector2(560f, _floor - 1070f));
                 for (int i = 0; i < 7; i++) {

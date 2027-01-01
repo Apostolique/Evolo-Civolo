@@ -6,6 +6,7 @@ namespace GameProject {
         // The land has none of the colors that can be taken away.
         public override void DrawSky(Matrix view) {
             _skyIsOld = false;
+            _skyLight = _shown.Light;
             _pen.Sb.Begin(view);
             _pen.Alpha = 1f;
             _pen.F = new Frame(new Vector2(0f, _floor));
@@ -32,6 +33,8 @@ namespace GameProject {
                 _pen.Circle(x + 60, Path - 62, 7, deep);
             }
             _pen.Light = Color.White;
+            // The light only colors the land. Everyone on it keeps their own color, since that's what the player looks for.
+            if (_shown.Light != Hue.None) _pen.Box(0, 2000, 9000, 5000, new Color(RainbowSprites.ColorOf(_shown.Light), 0.2f * (1f - _night.Clamped)));
             _pen.Box(0, -566, 9000, 1000, Palette.Hex(0x35234A));
             _pen.Sb.End();
         }
@@ -53,7 +56,6 @@ namespace GameProject {
 
             DrawWay(ready);
             _pen.Light = Color.White;
-            if (_shown.Light != Hue.None && _night.Value < 0.99f) _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, _floor + 466f), new Color(RainbowSprites.ColorOf(_shown.Light), 0.17f * (1f - _night.Clamped)));
             DrawTools(ready);
             if (_flash > 0f) _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, 6000f), new Color(Palette.Cream, 0.7f * _flash));
         }
