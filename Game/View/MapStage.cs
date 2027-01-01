@@ -16,6 +16,9 @@ namespace GameProject {
             _snore = new SnoreSprites(_pen, _art);
             _metro = new MetroSprites(_pen, _art);
             _hair = new HairSprites(_pen, _art);
+            _pickle = new PickleSprites(_pen, _art);
+            _supper = new SupperSprites(_pen, _art);
+            _honeymoon = new HoneymoonSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -32,6 +35,9 @@ namespace GameProject {
                 new Level(Place.Snore, "Sound Asleep", "Get some sleep. He already is.", _side, () => kit.Save.Snore.Endings.Count, SnoreEndings.Count, () => kit.Save.Snore.Has(SnoreEnding.Lullaby), () => _snore.Planet(_time, _radius)),
                 new Level(Place.Metro, "Mind the Cow", "She has to get off at the meadow.", -_side, () => kit.Save.Metro.Endings.Count, MetroEndings.Count, () => kit.Save.Metro.Has(MetroEnding.GreenerPastures), () => _metro.Planet(_time, _radius)),
                 new Level(Place.Hair, "Bad Hair Day", "Win the hair contest on the mountain.", _side, () => kit.Save.Hair.Endings.Count, HairEndings.Count, () => kit.Save.Hair.Has(HairEnding.BestInShow), () => _hair.Planet(_time, _radius)),
+                new Level(Place.Pickle, "In a Pickle", "Light the lighthouse. You have a cucumber.", -_side, () => kit.Save.Pickle.Endings.Count, PickleEndings.Count, () => kit.Save.Pickle.Has(PickleEnding.GreenLight), () => _pickle.Planet(_time, _radius)),
+                new Level(Place.Supper, "Guest Star", "An asteroid is coming for dinner.", _side, () => kit.Save.Supper.Endings.Count, SupperEndings.Count, () => kit.Save.Supper.Has(SupperEnding.FiveStars), () => _supper.Planet(_time, _radius)),
+                new Level(Place.Honeymoon, "Love Bites", "Find the newlyweds a dinner for two.", -_side, () => kit.Save.Honeymoon.Endings.Count, HoneymoonEndings.Count, () => kit.Save.Honeymoon.Has(HoneymoonEnding.LoveAtFirstBite), () => _honeymoon.Planet(_time, _radius)),
             ];
         }
 
@@ -238,6 +244,9 @@ namespace GameProject {
         private readonly SnoreSprites _snore;
         private readonly MetroSprites _metro;
         private readonly HairSprites _hair;
+        private readonly PickleSprites _pickle;
+        private readonly SupperSprites _supper;
+        private readonly HoneymoonSprites _honeymoon;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 

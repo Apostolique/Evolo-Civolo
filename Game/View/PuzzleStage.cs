@@ -33,6 +33,8 @@ namespace GameProject {
             public Func<Vector2, TMove?> Pull;
             /// <summary>For when it's rubbed.</summary>
             public TMove? Rub;
+            /// <summary>For when it's only tapped.</summary>
+            public TMove? Click;
             /// <summary>The places it can be brought to. <see cref="Target"/> says where they are.</summary>
             public TMove[] Drops = [];
             /// <summary>What's in the hand.</summary>
@@ -211,6 +213,7 @@ namespace GameProject {
         }
         private void Release(Grip grip) {
             if (_travel < 40f) {
+                if (grip.Click is TMove click && Try(click)) return;
                 grip.Tap?.Invoke();
                 if (grip.Hint is TMove hint && CanUse(_shown, hint)) Ask(hint);
             } else if (grip.Drops.Length > 0 && (SpotAt(grip) is not TMove move || !Try(move))) {

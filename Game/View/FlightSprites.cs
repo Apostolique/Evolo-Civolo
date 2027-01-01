@@ -109,7 +109,6 @@ namespace GameProject {
 
         /// <summary>The door that opens in the air, on the other side of the aisle.</summary>
         /// <param name="open">1 when it's all the way up.</param>
-        /// <param name="pull">1 when the handle is down.</param>
         public void Exit(float open, Color outside, float t) {
             _p.Box(DoorX, 48, 118, 210, _white, 18);
             _p.Box(DoorX, 46, 98, 196, outside, 12);

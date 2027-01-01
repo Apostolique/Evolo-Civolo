@@ -54,7 +54,6 @@ namespace GameProject {
         }
 
         /// <summary>The bed, the blanket, and the belly under it. The origin is on the floor and X is the same as on the screen.</summary>
-        /// <param name="belly">How full the lungs are.</param>
         public void BedBack() {
             _p.Box(1000, 250, 34, 430, _wood, 14);
             _p.Box(1000, 462, 52, 26, _woodLight, 12);
