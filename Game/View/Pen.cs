@@ -104,6 +104,9 @@ namespace GameProject {
             Circle(x + r * 0.3f, y + r * 0.35f, r * 0.35f, Palette.Cream);
         }
 
+        /// <summary>How much thicker everything is between those two.</summary>
+        public float Grow => _grow;
+
         public Color Ink(Color c) {
             if (_flat != null) c = _flat.Value;
             else if (Light != Color.White) c = new Color(c.R * Light.R / 255, c.G * Light.G / 255, c.B * Light.B / 255, c.A);

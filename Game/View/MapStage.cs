@@ -24,6 +24,8 @@ namespace GameProject {
             _rainbow = new RainbowSprites(_pen, _art);
             _zoo = new ZooSprites(_pen, _art);
             _prison = new PrisonSprites(_pen, _art);
+            _parcel = new ParcelSprites(_pen, _art, _font);
+            _garden = new GardenSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -48,6 +50,8 @@ namespace GameProject {
                 new Level(Place.Rainbow, "Over the Rainbow", "Get him to his gold. You have a rainbow.", _side, () => kit.Save.Rainbow.Endings.Count, RainbowEndings.Count, () => kit.Save.Rainbow.Has(RainbowEnding.PotOfGold), () => _rainbow.Planet(_time, _radius)),
                 new Level(Place.Zoo, "Second Thoughts", "Everyone at the zoo has something in mind.", -_side, () => kit.Save.Zoo.Endings.Count, ZooEndings.Count, () => kit.Save.Zoo.Has(ZooEnding.MakingASplash), () => _zoo.Planet(_time, _radius)),
                 new Level(Place.Prison, "Cry Me a River", "Get him out. Bring tissues.", _side, () => kit.Save.Prison.Endings.Count, PrisonEndings.Count, () => kit.Save.Prison.Has(PrisonEnding.SmoothSailing), () => _prison.Planet(_time, _radius)),
+                new Level(Place.Parcel, "Out of the Box", "Get him out of there.", -_side, () => kit.Save.Parcel.Endings.Count, ParcelEndings.Count, () => kit.Save.Parcel.Has(ParcelEnding.TradingPlaces), () => _parcel.Planet(_time, _radius)),
+                new Level(Place.Garden, "Out of Season", "Show the summer to a snowman.", _side, () => kit.Save.Garden.Endings.Count, GardenEndings.Count, () => kit.Save.Garden.Has(GardenEnding.SummerBreak), () => _garden.Planet(_time, _radius)),
             ];
         }
 
@@ -262,6 +266,8 @@ namespace GameProject {
         private readonly RainbowSprites _rainbow;
         private readonly ZooSprites _zoo;
         private readonly PrisonSprites _prison;
+        private readonly ParcelSprites _parcel;
+        private readonly GardenSprites _garden;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 

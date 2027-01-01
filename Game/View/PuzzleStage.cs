@@ -325,14 +325,17 @@ namespace GameProject {
             if (CardIsUp) {
                 DrawCard();
             } else if (_run.Moves.Count == 0) {
-                float y = _floor + 100f;
-                Centered(Title, Width / 2f + 5f, y + 8f, 104f, 900f, Palette.Ink);
-                Centered(Title, Width / 2f, y, 104f, 900f, Palette.Hex(0xFFD23F));
-                if (_picked == null) Centered(Goal, Width / 2f, y + 108f, 40f, 900f, Palette.Cream);
+                DrawTitle();
                 DrawMedals();
             } else {
                 DrawRuns();
             }
+        }
+        protected virtual void DrawTitle() {
+            float y = _floor + 100f;
+            Centered(Title, Width / 2f + 5f, y + 8f, 104f, 900f, Palette.Ink);
+            Centered(Title, Width / 2f, y, 104f, 900f, Palette.Hex(0xFFD23F));
+            if (_picked == null) Centered(Goal, Width / 2f, y + 108f, 40f, 900f, Palette.Cream);
         }
         /// <summary>Draws it with a white outline while it can be used.</summary>
         protected void Usable(bool can, Action draw) {
