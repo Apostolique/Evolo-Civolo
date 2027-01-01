@@ -12,8 +12,8 @@ namespace GameProject {
         public enum Mood { Calm, Proud, Sneezing, Shocked, Cross, Kissing, Sooty, Bored }
 
         /// <summary>Looks to the right. She's 520 tall, and her feet are at <see cref="Front"/> and <see cref="Rear"/>.</summary>
-        /// <param name="reach">How far out her arm is.</param>
-        public void Lady(float t, Mood mood, float reach = 0f) {
+        /// <param name="hand">Where her hand is, if it isn't at her side.</param>
+        public void Lady(float t, Mood mood, Vector2? hand = null) {
             bool sooty = mood == Mood.Sooty;
             Color gown = sooty ? Palette.Hex(0x4A3A56) : Palette.Hex(0xE0567F), dark = sooty ? Palette.Hex(0x372A45) : Palette.Hex(0xB23A69), skin = sooty ? Palette.Hex(0x7A5548) : Palette.Hex(0xF7CDA8), wig = sooty ? Palette.Hex(0x6F6480) : Palette.Hex(0xF3EEFA), shade = sooty ? Palette.Hex(0x55496A) : Palette.Hex(0xD6CBE8);
             // Legs, in striped stockings.
@@ -32,15 +32,12 @@ namespace GameProject {
             }
             float breathe = MathF.Sin(t * 2f) * 3f, sneeze = mood == Mood.Sneezing ? 1f : 0f;
             // The arm in the back holds a fan.
-            _p.Line(-32, 290, -84, 232 + breathe, 12, gown);
+            _p.Line(-32, 290, -84, 232 + breathe, 12, dark);
             _p.Circle(-86, 228 + breathe, 11, skin);
             for (int i = 0; i < 4; i++) _p.Triangle(-88, 226 + breathe, -128 - i * 6, 262 - i * 24 + breathe, -126 - i * 6, 242 - i * 24 + breathe, i % 2 == 0 ? Palette.LavaHot : Palette.Hex(0xE59E1F), 3);
-            float hand = mood switch { Mood.Sneezing => 0.55f, Mood.Shocked => 1f, _ => 0f };
-            Vector2 at = Vector2.Lerp(new Vector2(78, 226 - breathe), new Vector2(52, 348), hand);
-            at = Vector2.Lerp(at, new Vector2(150, 270), reach);
-            _p.Line(32, 290, (32 + at.X) * 0.5f + 16, (290 + at.Y) * 0.5f - 14, 12, gown);
-            _p.Line((32 + at.X) * 0.5f + 16, (290 + at.Y) * 0.5f - 14, at.X, at.Y, 10, skin);
-            _p.Circle(at.X, at.Y, 12, skin);
+            float up = mood switch { Mood.Sneezing => 0.55f, Mood.Shocked => 1f, _ => 0f };
+            Vector2 at = Vector2.Lerp(new Vector2(78, 226 - breathe), new Vector2(52, 348), up);
+            Arm(Shoulder, ElbowFor(hand ?? at), hand ?? at, dark, skin);
 
             Frame f = _p.F;
             _p.F = f.Move(4, 312, sneeze * (0.18f + 0.05f * MathF.Sin(t * 30f)) + (mood == Mood.Bored ? 0.22f : 0f));
@@ -60,6 +57,36 @@ namespace GameProject {
             _p.Circle(16, 142, 8, Palette.LavaHot);
             Face(t, mood);
             _p.F = f;
+        }
+        /// <summary>The part of her arm that's out of the mirror.</summary>
+        /// <param name="from">Where it comes out.</param>
+        /// <param name="elbow">Null when it's still in there.</param>
+        public void Arm(Vector2 from, Vector2? elbow, Vector2 hand) {
+            if (elbow is Vector2 e) Arm(from, e, hand, Palette.Hex(0xB23A69), Palette.Hex(0xF7CDA8));
+            else Forearm(from, hand, Palette.Hex(0xF7CDA8));
+        }
+        private void Arm(Vector2 from, Vector2 elbow, Vector2 hand, Color sleeve, Color skin) {
+            _p.Line(from.X, from.Y, elbow.X, elbow.Y, 13, sleeve);
+            Forearm(elbow, hand, skin);
+            if (!_p.IsFlat) _p.Circle(elbow.X, elbow.Y, 15, Palette.Cream);
+        }
+        private void Forearm(Vector2 from, Vector2 hand, Color skin) {
+            _p.Line(from.X, from.Y, hand.X, hand.Y, 10, skin);
+            _p.Circle(hand.X, hand.Y, 13, skin);
+            Vector2 way = hand - from;
+            if (way.LengthSquared() < 1f) return;
+            way.Normalize();
+            var side = new Vector2(-way.Y, way.X);
+            for (int i = -1; i <= 1; i++) {
+                Vector2 tip = hand + way * (i == 0 ? 21 : 17) + side * i * 10;
+                _p.Line(hand.X, hand.Y, tip.X, tip.Y, 4.5f, skin);
+            }
+        }
+        /// <summary>It bends away from her when she reaches far.</summary>
+        public static Vector2 ElbowFor(Vector2 hand) {
+            Vector2 way = hand - Shoulder;
+            float length = way.Length();
+            return Shoulder + way * 0.5f + new Vector2(-way.Y, way.X) / length * (18f + 0.07f * length);
         }
         private void Face(float t, Mood mood) {
             if (_p.IsFlat) return;
@@ -207,7 +234,7 @@ namespace GameProject {
             _p.Circle(0, 0, 62, Palette.Hex(0x8C5E1F));
             _p.Circle(0, 0, 51, Palette.Cream);
             if (_p.IsFlat) return;
-            _p.Sb.FillPie(_p.F.Origin, -MathF.PI / 2f + MathF.Tau * done, MathF.PI * 1.5f, 42f * _p.F.Scale, Palette.Hex(0xF2C14E));
+            _p.Sb.FillPie(_p.F.Origin, -MathF.PI / 2f + MathF.Tau * done, MathF.PI * 1.5f, 42f * _p.F.Scale, _p.Ink(Palette.Hex(0xF2C14E)));
             for (int i = 0; i < 12; i++) _p.Circle(MathF.Cos(i * MathF.PI / 6f) * 43, MathF.Sin(i * MathF.PI / 6f) * 43, i == 3 ? 6 : 2.6f, i == 3 ? Palette.Red : Palette.Stone);
             float a = MathF.PI / 2f - MathF.Tau * done;
             _p.Line(0, 0, MathF.Cos(a) * 34, MathF.Sin(a) * 34, 4.5f, Palette.Ink);
@@ -374,6 +401,7 @@ namespace GameProject {
         }
 
         public const float Front = 44f, Rear = -28f;
+        public static readonly Vector2 Shoulder = new(32, 290);
         private readonly Pen _p;
         private readonly Sprites _art;
     }

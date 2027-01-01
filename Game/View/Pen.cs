@@ -24,6 +24,11 @@ namespace GameProject {
             x *= Side;
             return Origin + new Vector2(_x.X * x + _x.Y * y, _x.Y * x - _x.X * y);
         }
+        /// <summary>The other way around, from the screen to this frame.</summary>
+        public Vector2 To(Vector2 p) {
+            Vector2 d = (p - Origin) / (Scale * Scale);
+            return new Vector2((d.X * _x.X + d.Y * _x.Y) * Side, d.X * _x.Y - d.Y * _x.X);
+        }
         public Frame Move(float x, float y, float rotation = 0f, float scale = 1f, bool flip = false) =>
             new(At(x, y), Rotation + rotation * Side, Scale * scale, Side < 0f != flip);
 
@@ -39,6 +44,8 @@ namespace GameProject {
         public readonly ShapeBatch Sb;
         public Frame F;
         public float Alpha = 1f;
+        /// <summary>The light that falls on what's drawn. White leaves the colors as they are.</summary>
+        public Color Light = Color.White;
 
         /// <summary>
         /// Between these two, everything is drawn thicker and in one color. Draw something like that first,
@@ -97,8 +104,9 @@ namespace GameProject {
             Circle(x + r * 0.3f, y + r * 0.35f, r * 0.35f, Palette.Cream);
         }
 
-        private Color Ink(Color c) {
+        public Color Ink(Color c) {
             if (_flat != null) c = _flat.Value;
+            else if (Light != Color.White) c = new Color(c.R * Light.R / 255, c.G * Light.G / 255, c.B * Light.B / 255, c.A);
             return Alpha >= 1f ? c : new Color(c, c.A / 255f * MathF.Max(0f, Alpha));
         }
 

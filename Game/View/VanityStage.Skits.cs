@@ -52,20 +52,39 @@ namespace GameProject {
                     _twinMood = _shown.HasOther ? VanitySprites.Mood.Cross : VanitySprites.Mood.Calm;
                     break;
                 case Primp.Take:
-                    // The same hand, going the other way.
                     _sounds.Whoosh();
-                    for (_grab = 0f; _grab < 1f; _grab += 1f / 12f) yield return 1f / 60f;
+                    _twin.Go(TwinX - 30f, InnerY - 4f, -0.3f);
+                    for (_grab = 0.01f; _grab < 1f; _grab += 1f / 20f) yield return 1f / 60f;
+                    _grab = 1f;
                     if (next.End == VanityEnding.FairTrade) {
                         _sounds.Pop(-0.4f);
                         _mood = VanitySprites.Mood.Shocked;
-                        foreach (float wait in Jump(_shoe, InnerX, InnerY, 0.3f, 70f)) yield return wait;
+                        yield return 0.25f;
+                        _hasBoth = true;
                         _twinMood = VanitySprites.Mood.Proud;
+                        _twin.Go(TwinX, InnerY - 4f);
+                        Vector2 from = new(_shoe.X.Value, _shoe.Y.Value);
+                        for (; _grab > 0f; _grab -= 1f / 22f) {
+                            Vector2 at = Vector2.Lerp(new Vector2(HeldX, HeldY), from, Smooth(MathF.Max(0f, _grab)));
+                            _shoe.Put(at.X, at.Y);
+                            yield return 1f / 60f;
+                        }
+                        _shoe.Put(HeldX, HeldY);
                         _sounds.Lost();
                     } else {
+                        // It isn't there anymore.
+                        _sounds.Thud(0.5f);
+                        for (int i = 0; i < 2; i++) {
+                            _grab = 0.9f;
+                            yield return 0.1f;
+                            _grab = 1f;
+                            _sounds.Tick();
+                            yield return 0.1f;
+                        }
                         _sounds.Creak();
-                        yield return 0.3f;
+                        _twin.Go(TwinX, InnerY - 4f);
+                        for (; _grab > 0f; _grab -= 1f / 18f) yield return 1f / 60f;
                     }
-                    for (; _grab > 0f; _grab -= 1f / 12f) yield return 1f / 60f;
                     _grab = 0f;
                     break;
                 case Primp.Back or Primp.Wear or Primp.Shoe:
@@ -144,12 +163,19 @@ namespace GameProject {
                 // She saw it.
                 _twinMood = VanitySprites.Mood.Cross;
                 _sounds.Creak();
-                foreach (float wait in Move(_lady, 0.25f, Out, new Vector3(MirrorX - 250f, 20f, 0.2f))) yield return wait;
+                _holdsHer = true;
+                _other.Go(InnerX, InnerY);
+                _twin.Go(TwinX - 54f, InnerY - 4f, -0.2f);
+                for (_grab = 0.01f; _grab < 1f; _grab += 1f / 20f) yield return 1f / 60f;
+                _grab = 1f;
                 _mood = VanitySprites.Mood.Shocked;
+                foreach (float wait in Move(_lady, 0.25f, Out, new Vector3(MirrorX - 250f, 20f, 0.2f))) yield return wait;
                 _sounds.Shriek(0.2f);
                 _sounds.Whoosh();
                 foreach (float wait in Move(_lady, 0.3f, In, new Vector3(MirrorX - 100f, 190f, 0.9f))) yield return wait;
                 _isIn = true;
+                _holdsHer = false;
+                _grab = 0f;
                 _flash = 0.4f;
                 _sounds.Splash();
                 _lady.Put(MirrorX - 70f, InnerY);
@@ -277,7 +303,7 @@ namespace GameProject {
         }
 
         private bool _travels => Vector2.Distance(_carry, Spot(PerfumeX, TableY + 40f)) > 60f;
-        /// <summary>How far the hand comes out of the mirror.</summary>
+        /// <summary>How far out the hand of her reflection is.</summary>
         private float _grab;
     }
 }

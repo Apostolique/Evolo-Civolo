@@ -57,7 +57,8 @@ namespace GameProject {
             Vanity s = _shown;
             _mood = VanitySprites.Mood.Calm;
             _twinMood = s.Since > 0 ? VanitySprites.Mood.Cross : VanitySprites.Mood.Calm;
-            _isOut = _isIn = false;
+            _isOut = _isIn = _hasBoth = _holdsHer = false;
+            _grab = 0f;
             _lady.Go(LadyX, 0f);
             _twin.Go(TwinX, InnerY - 4f);
             if (s.Shoe == ShoeSpot.Sill) _shoe.Go(SillX, SillY);
@@ -98,7 +99,8 @@ namespace GameProject {
                 case VanityEnding.FairTrade:
                     _mood = VanitySprites.Mood.Shocked;
                     _twinMood = VanitySprites.Mood.Proud;
-                    _shoe.Go(InnerX, InnerY);
+                    _hasBoth = true;
+                    _shoe.Go(HeldX, HeldY);
                     break;
                 case VanityEnding.BlessYou:
                     _mood = VanitySprites.Mood.Shocked;
@@ -126,6 +128,7 @@ namespace GameProject {
         }
 
         protected override void Trail(float dt) {
+            if (_lit.Moving) _skyIsOld = true;
             _flash = MathF.Max(0f, _flash - dt * 2.5f);
             _fog = MathF.Max(0f, _fog - dt * 0.8f);
             if (_echo > 0f && (_echo -= dt) <= 0f && _shown.IsWatched) {
@@ -151,7 +154,7 @@ namespace GameProject {
             _ => (_shown.IsCovered ? Spot(MirrorX, 480f) : Spot(ShelfX, ShelfY + 50f), _shown.IsCovered ? 170f : 86f),
         };
         private Vector2 Spot(float x, float height) => new(x, _floor - height);
-        private const float DoorX = 104f, LadyX = 332f, FootX = LadyX + VanitySprites.Front, RearX = LadyX + VanitySprites.Rear, CandleX = 512f, PerfumeX = 580f, TableX = 540f, TableY = 187f, ShelfX = 540f, ShelfY = 560f, MirrorX = 846f, MirrorY = 470f, SillX = 672f, SillY = 46f, InnerX = 772f, InnerY = 156f, TwinX = 876f, TwinSize = 0.88f, ClockX = 332f, ClockY = 800f;
+        private const float DoorX = 104f, LadyX = 332f, FootX = LadyX + VanitySprites.Front, RearX = LadyX + VanitySprites.Rear, CandleX = 512f, PerfumeX = 580f, TableX = 540f, TableY = 187f, ShelfX = 540f, ShelfY = 560f, MirrorX = 846f, MirrorY = 470f, SillX = 672f, SillY = 46f, InnerX = 772f, InnerY = 156f, TwinX = 876f, TwinSize = 0.88f, HeldX = TwinX - 126f * TwinSize, HeldY = InnerY + 250f * TwinSize, ClockX = 332f, ClockY = 800f;
 
         protected override string Title => "ON REFLECTION";
         protected override string Goal => "She has one shoe. The ball is tonight.";
@@ -191,6 +194,8 @@ namespace GameProject {
         private VanitySprites.Mood _mood, _twinMood;
         /// <summary>Whether her reflection came out, or she went in.</summary>
         private bool _isOut, _isIn;
+        /// <summary>Whether her reflection has that shoe too, or is holding her.</summary>
+        private bool _hasBoth, _holdsHer;
         private float _flash, _fog, _echo;
     }
 }
