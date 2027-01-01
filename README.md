@@ -30,13 +30,17 @@ The captain fell asleep in a chair with wheels, at the wrong end of the plane. T
 
 A snail wants to go to the moon, and all there is on the table is a water bottle and a fizzy tablet. Twist the cap, tip the bottle, turn it over, or shake it. An open bottle pours and a closed one rolls over. The snail climbs a bit after every move, so when you do something matters as much as what you do. There's a cat you don't want to wake up, and 14 ways for the night to end.
 
+### Cold Start
+
+Someone parked a truck in the fridge. Nobody in there moves while the light is on, so close the door and see what they do in the dark. The dial picks whether the night is cold or warm. There's a penguin in the freezer, a mouse in the back, and 12 ways for it to end.
+
 ## Controls
 
 Anything with a white outline can be used. You can tap, drag, rub, hold, flick and trace, and you can spin the planet to pick what's under the sky. If you wait a bit, things take turns showing how they move. Touch the screen during an animation to speed it up. Hold the arrow to start over.
 
-Tap an ending on a level's title screen to see the moves that led to it. The planet in the top right corner goes to the map, where you can pick another level.
+Tap an ending on a level's title screen to see the moves that led to it. The planet in the top right corner goes to the map, where you can pick another level. Drag the map to see the rest of them.
 
-On desktop, the mouse does the same thing as a finger.
+On desktop, the mouse does the same thing as a finger, and the wheel scrolls the map.
 
 ## Run
 
@@ -55,7 +59,7 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 
 ## How it's made
 
-* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, `Bottle` is the whole table, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
+* `Game/World` has the rules. It doesn't know about MonoGame. `World` is the whole planet in one value, `House` is the whole house, `Island` is the whole island, `Flight` is the whole plane, `Bottle` is the whole table, `Fridge` is the whole fridge, and `Egg` is what was done to the egg. `Solver` works on all of them except the egg and knows if the good ending can still be reached.
 * `Game/View` draws it and reads the gestures. There are no images, everything is drawn with [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes). `Stage` has what every level shares: the moves at the bottom, the medals, and the card at the end.
 * The planet is in `Scene`. The little scenes that play when a move meets something on the planet are in `Scene.Skits.cs`. The ones for moves that don't change anything have a few versions each, in `Scene.Takes.cs`. The people who dig tunnels while you play are in `Scene.Burrows.cs`.
 * The house is in `HouseStage`. `HouseStage.Skits.cs` has a small script for each move that walks everyone around.
@@ -63,6 +67,7 @@ It needs the Android workload (`dotnet workload install android`) and the Androi
 * The egg is in `EggStage`. What it turns into is in `EggSprites`: the creatures, then what each of the 24 does in `EggSprites.Lives.cs`, and what's around them in `EggSprites.Sets.cs`.
 * The plane is in `FlightStage`, split like the island. Everyone in it is drawn in the plane's own frame, so they tip with it.
 * The bottle is in `BottleStage`, split the same way. `BottleSprites` keeps the water level, whichever way the bottle goes.
+* The fridge is in `FridgeStage`, split the same way.
 * To add a level, write its rules (as an `IPuzzle` if it should be solvable by the tests), draw it in a class that inherits from `Stage<TMove, TEnding>`, and add it to `Place`, `Save`, `GameRoot.GoTo` and `MapStage`.
 * `Game/Audio` makes the sounds from scratch when the game loads.
 

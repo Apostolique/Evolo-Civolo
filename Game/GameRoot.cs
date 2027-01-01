@@ -133,6 +133,7 @@ namespace GameProject {
                     Place.Egg => new EggStage(_kit),
                     Place.Flight => new FlightStage(_kit),
                     Place.Bottle => new BottleStage(_kit),
+                    Place.Fridge => new FridgeStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };

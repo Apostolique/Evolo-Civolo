@@ -1,9 +1,10 @@
 using System;
+using Apos.Input;
 using Apos.Shapes;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
-    /// <summary>Every level is a small planet. Tap one to go there.</summary>
+    /// <summary>Every level is a small planet. Tap one to go there, or drag to see the rest.</summary>
     public class MapStage : Stage {
         public MapStage(Kit kit) : base(kit) {
             _set = new HouseSprites(_pen, _art);
@@ -11,6 +12,7 @@ namespace GameProject {
             _eggs = new EggSprites(_pen, _art, _font);
             _plane = new FlightSprites(_pen, _art);
             _bottle = new BottleSprites(_pen, _art);
+            _fridge = new FridgeSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -23,19 +25,27 @@ namespace GameProject {
                 new Level(Place.Egg, "Scrambled", "Find out everything an egg can be.", _side, () => kit.Save.Egg.Endings.Count, EggEndings.Count, () => kit.Save.Egg.Endings.Count == EggEndings.Count, () => _eggs.Planet(_time, _radius)),
                 new Level(Place.Flight, "Nosedive", "Someone should be flying this thing.", -_side, () => kit.Save.Flight.Endings.Count, FlightEndings.Count, () => kit.Save.Flight.Has(FlightEnding.SmoothLanding), () => _plane.Planet(_time, _radius)),
                 new Level(Place.Bottle, "Bottled Up", "The snail wants to go to the moon.", _side, () => kit.Save.Bottle.Endings.Count, BottleEndings.Count, () => kit.Save.Bottle.Has(BottleEnding.OneSmallSlime), () => _bottle.Planet(_time, _radius)),
+                new Level(Place.Fridge, "Cold Start", "Get this truck out of my fridge.", -_side, () => kit.Save.Fridge.Endings.Count, FridgeEndings.Count, () => kit.Save.Fridge.Has(FridgeEnding.SpecialDelivery), () => _fridge.Planet(_time, _radius)),
             ];
         }
 
-        public override bool Busy => _pressed >= 0 || _pop.Moving || _calm < 1.2f;
+        public override bool Busy => _isHeld || _pop.Moving || _calm < 1.2f || _speed != 0f;
 
         public override void Enter() {
             base.Enter();
             _calm = 0f;
             _pressed = -1;
+            _isHeld = false;
+            _speed = 0f;
             _pop.Pop();
+
+            // Back to where the player came from.
+            int from = Array.FindIndex(_levels, l => l.Place == _save.Place);
+            if (from >= 0) _scroll = MathHelper.Clamp(_scroll + At(from).Y - _height * 0.5f, 0f, Most);
         }
         public override void Resize(float height) {
             _height = height;
+            _scroll = MathHelper.Clamp(_scroll, 0f, Most);
             _skyIsOld = true;
         }
 
@@ -46,20 +56,57 @@ namespace GameProject {
 
             if (_press.Pressed()) {
                 _calm = 0f;
+                _speed = 0f;
                 if (PressSound()) return;
+                _isHeld = true;
+                _isDragged = false;
+                _from = _oldHand = Hand.Y;
                 for (int i = 0; i < _levels.Length; i++) {
-                    if (!On(i)) continue;
-                    _pressed = i;
-                    _sounds.Tick();
+                    if (On(i)) _pressed = i;
                 }
-            } else if (_pressed >= 0 && !_press.Held()) {
-                if (On(_pressed)) {
-                    Next = _levels[_pressed].Place;
-                    _sounds.Whoosh();
+                if (_pressed >= 0) _sounds.Tick();
+            } else if (_isHeld && _press.Held()) {
+                if (!_isDragged && MathF.Abs(Hand.Y - _from) > 24f) {
+                    _isDragged = true;
+                    _pressed = -1;
+                    _oldHand = Hand.Y;
                 }
-                _pressed = -1;
-                _calm = 0f;
+                if (_isDragged) {
+                    float move = _oldHand - Hand.Y;
+                    // It gets harder to pull past the end.
+                    if (_scroll < 0f || _scroll > Most) move *= 0.4f;
+                    _scroll += move;
+                    _speed = MathHelper.Lerp(_speed, move / dt, 1f - MathF.Exp(-18f * dt));
+                    _oldHand = Hand.Y;
+                }
+            } else {
+                if (_isHeld) {
+                    _isHeld = false;
+                    _calm = 0f;
+                    if (_pressed >= 0 && On(_pressed)) {
+                        Next = _levels[_pressed].Place;
+                        _sounds.Whoosh();
+                    }
+                    _pressed = -1;
+                }
+                if (MouseCondition.Scrolled()) {
+                    _speed = MathHelper.Clamp(_speed - MouseCondition.ScrollDelta * 11f, -5000f, 5000f);
+                    _calm = 0f;
+                }
+                Glide(dt);
             }
+        }
+        private void Glide(float dt) {
+            _scroll += _speed * dt;
+            _speed *= MathF.Exp(-3.2f * dt);
+            float end = MathHelper.Clamp(_scroll, 0f, Most);
+            if (_scroll != end) {
+                _speed *= MathF.Exp(-16f * dt);
+                _scroll = MathHelper.Lerp(_scroll, end, 1f - MathF.Exp(-12f * dt));
+                _calm = MathF.Min(_calm, 1f);
+                if (MathF.Abs(_scroll - end) < 0.5f) _scroll = end;
+            }
+            if (MathF.Abs(_speed) < 8f) _speed = 0f;
         }
 
         public override void DrawSky(Matrix view) {
@@ -78,15 +125,16 @@ namespace GameProject {
         public override void Draw(Matrix view) {
             _pen.Alpha = 1f;
             _pen.Sb.Begin(view);
-            Centered("EVOLO CIVOLO", Width / 2f + 5f, _height * 0.1f + 49f, 124f, 940f, Palette.Ink);
-            Centered("EVOLO CIVOLO", Width / 2f, _height * 0.1f + 40f, 124f, 940f, Palette.Hex(0xFFD23F));
+            Centered("EVOLO CIVOLO", Width / 2f + 5f, _title + 9f - _scroll, 124f, 940f, Palette.Ink);
+            Centered("EVOLO CIVOLO", Width / 2f, _title - _scroll, 124f, 940f, Palette.Hex(0xFFD23F));
 
             // The way from one to the next.
             for (int i = 1; i < _levels.Length; i++) {
                 Vector2 from = At(i - 1), to = At(i), way = Vector2.Normalize(to - from);
-                _pen.Sb.FillLine(from + way * 199f * Size, to - way * 267f * Size, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
+                _pen.Sb.FillLine(from + way * 199f * _size, to - way * 267f * _size, 4f, new Color(Palette.Cream, 0.55f), dash: new DashStyle(4f, 30f, _time * -0.6f, DashCap.Round, DashSnap.Off));
             }
             for (int i = 0; i < _levels.Length; i++) DrawLevel(i);
+            _pen.Sb.FillCircle(SoundAt, 50f, Palette.City.Sky3);
             DrawSoundButton();
             _pen.Sb.End();
         }
@@ -95,9 +143,10 @@ namespace GameProject {
             Level level = _levels[i];
             float size = _pop.Value * (_pressed == i && On(i) ? 0.94f : 1f);
             if (size < 0.01f) return;
+            if (At(i).Y < -_row || At(i).Y > _height + _row) return;
             Vector2 at = At(i) + new Vector2(0f, MathF.Sin(_time * 1.1f + i * 2f) * 8f);
 
-            _pen.F = new Frame(at, 0f, size * Size);
+            _pen.F = new Frame(at, 0f, size * _size);
             Outline(level.Draw);
             level.Draw();
 
@@ -164,14 +213,14 @@ namespace GameProject {
             _pen.F = f;
         }
 
-        private bool On(int i) => MathF.Abs(Hand.Y - At(i).Y) < MathF.Min(220f, Row * 0.48f) && Hand.X is > 20f and < Width - 20f;
-        private float Row => MathF.Min(560f, (_height - 390f) / _levels.Length);
-        private float Size => MathF.Min(0.88f, Row / 590f);
-        private Vector2 At(int i) => new(Width / 2f + _levels[i].Side, _height * 0.1f + 190f + (_height * 0.9f - 190f - Row * _levels.Length) * 0.35f + Row * (i + 0.56f));
+        private bool On(int i) => MathF.Abs(Hand.Y - At(i).Y) < _row * 0.48f && Hand.X is > 20f and < Width - 20f;
+        private Vector2 At(int i) => new(Width / 2f + _levels[i].Side, _title + 130f + _row * (i + 0.56f) - _scroll);
+        /// <summary>How far down it goes.</summary>
+        private float Most => MathF.Max(0f, _title + 170f + _row * _levels.Length - _height);
 
         private record Level(Place Place, string Name, string Goal, float Side, Func<int> Found, int Count, Func<bool> Won, Action Draw);
 
-        private const float _radius = 170f, _side = 255f;
+        private const float _radius = 170f, _side = 255f, _title = 232f, _row = 425f, _size = 0.76f;
         private static readonly Color _grass = Palette.Hex(0x4C6B5A);
 
         private readonly HouseSprites _set;
@@ -179,10 +228,14 @@ namespace GameProject {
         private readonly EggSprites _eggs;
         private readonly FlightSprites _plane;
         private readonly BottleSprites _bottle;
+        private readonly FridgeSprites _fridge;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 
         private int _pressed = -1;
+        private bool _isHeld, _isDragged;
+        private float _from, _oldHand;
+        private float _scroll, _speed;
         private float _calm;
         private Spring _pop;
     }
