@@ -149,6 +149,9 @@ namespace GameProject {
                     Place.Garden => new GardenStage(_kit),
                     Place.Jam => new JamStage(_kit),
                     Place.Maze => new MazeStage(_kit),
+                    Place.Portrait => new PortraitStage(_kit),
+                    Place.Shadow => new ShadowStage(_kit),
+                    Place.Tooth => new ToothStage(_kit),
                     Place.Map => new MapStage(_kit),
                     _ => new Scene(_kit),
                 };

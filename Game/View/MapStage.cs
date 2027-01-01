@@ -28,6 +28,9 @@ namespace GameProject {
             _garden = new GardenSprites(_pen, _art);
             _jam = new JamSprites(_pen, _art);
             _maze = new MazeSprites(_pen, _art);
+            _portrait = new PortraitSprites(_pen, _art);
+            _shadow = new ShadowSprites(_pen, _art, _font);
+            _tooth = new ToothSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -56,6 +59,9 @@ namespace GameProject {
                 new Level(Place.Garden, "Out of Season", "Show the summer to a snowman.", _side, () => kit.Save.Garden.Endings.Count, GardenEndings.Count, () => kit.Save.Garden.Has(GardenEnding.SummerBreak), () => _garden.Planet(_time, _radius)),
                 new Level(Place.Jam, "In a Jam", "Get a tall bus under a low bridge.", -_side, () => kit.Save.Jam.Endings.Count, JamEndings.Count, () => kit.Save.Jam.Has(JamEnding.LowRider), () => _jam.Planet(_time, _radius)),
                 new Level(Place.Maze, "Lost in the Maize", "Get her out of a maze with no way out.", _side, () => kit.Save.Maze.Endings.Count, MazeEndings.Count, () => kit.Save.Maze.Has(MazeEnding.SheepThrills), () => _maze.Planet(_time, _radius)),
+                new Level(Place.Portrait, "Say Cheese", "Take a nice picture of everyone.", -_side, () => kit.Save.Portrait.Endings.Count, PortraitEndings.Count, () => kit.Save.Portrait.Has(PortraitEnding.PicturePerfect), () => _portrait.Planet(_time, _radius)),
+                new Level(Place.Shadow, "Shady Business", "Get the cheese from behind the cat.", _side, () => kit.Save.Shadow.Endings.Count, ShadowEndings.Count, () => kit.Save.Shadow.Has(ShadowEnding.BigCheese), () => _shadow.Planet(_time, _radius)),
+                new Level(Place.Tooth, "Tooth or Dare", "Get a tooth from under his head.", -_side, () => kit.Save.Tooth.Endings.Count, ToothEndings.Count, () => kit.Save.Tooth.Has(ToothEnding.FlyingColors), () => _tooth.Planet(_time, _radius)),
             ];
         }
 
@@ -274,6 +280,9 @@ namespace GameProject {
         private readonly GardenSprites _garden;
         private readonly JamSprites _jam;
         private readonly MazeSprites _maze;
+        private readonly PortraitSprites _portrait;
+        private readonly ShadowSprites _shadow;
+        private readonly ToothSprites _tooth;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 

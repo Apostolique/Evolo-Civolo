@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace GameProject {
-    public enum Place { Planet, House, Island, Egg, Flight, Bottle, Fridge, Snore, Metro, Hair, Pickle, Supper, Honeymoon, Party, Vanity, Rainbow, Zoo, Prison, Parcel, Garden, Jam, Maze, Map }
+    public enum Place { Planet, House, Island, Egg, Flight, Bottle, Fridge, Snore, Metro, Hair, Pickle, Supper, Honeymoon, Party, Vanity, Rainbow, Zoo, Prison, Parcel, Garden, Jam, Maze, Portrait, Shadow, Tooth, Map }
 
     /// <summary>For one level, the run in progress, the one before it, and the endings found so far.</summary>
     public class Progress<TMove, TEnding> where TEnding : struct, Enum {
@@ -46,6 +46,9 @@ namespace GameProject {
         public Progress<Carry, GardenEnding> Garden { get; set; } = new();
         public Progress<Squeeze, JamEnding> Jam { get; set; } = new();
         public Progress<Turn, MazeEnding> Maze { get; set; } = new();
+        public Progress<Pose, PortraitEnding> Portrait { get; set; } = new();
+        public Progress<Prop, ShadowEnding> Shadow { get; set; } = new();
+        public Progress<Lull, ToothEnding> Tooth { get; set; } = new();
         /// <summary>Where the player was the last time.</summary>
         public Place Place { get; set; }
         public bool Muted { get; set; }

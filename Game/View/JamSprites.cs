@@ -141,7 +141,6 @@ namespace GameProject {
         public void Elephant(float t, ZooSprites.Mood mood, float run, float reach = 0f) =>
             _zoo.Elephant(t, mood, new Vector2(226 + 24 * reach, 92 + 150 * reach + 10 * MathF.Sin(t * 2f)), run);
 
-        /// <param name="lift">How far the bridge is pushed up.</param>
         public void BridgeBack() {
             for (int i = 0; i < 2; i++) {
                 float x = 8 + i * 160;
@@ -151,6 +150,7 @@ namespace GameProject {
             }
             _p.Box(88, Gap - 12, 176, 30, Palette.Hex(0x6E5A7E));
         }
+        /// <param name="lift">How far the bridge is pushed up.</param>
         public void Bridge(float t, float lift) {
             Frame f = _p.F;
             _p.F = f.Move(0, lift, lift > 0f ? 0.05f : 0f);
