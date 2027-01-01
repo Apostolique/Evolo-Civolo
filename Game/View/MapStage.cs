@@ -10,6 +10,7 @@ namespace GameProject {
             _sea = new IslandSprites(_pen, _art);
             _eggs = new EggSprites(_pen, _art, _font);
             _plane = new FlightSprites(_pen, _art);
+            _bottle = new BottleSprites(_pen, _art);
 
             var random = new Random(11);
             for (int i = 0; i < _stars.Length; i++) {
@@ -21,6 +22,7 @@ namespace GameProject {
                 new Level(Place.Island, "High Tide", "Get off the island while there's still one.", -_side, () => kit.Save.Island.Endings.Count, IslandEndings.Count, () => kit.Save.Island.Has(IslandEnding.BonVoyage), Island),
                 new Level(Place.Egg, "Scrambled", "Find out everything an egg can be.", _side, () => kit.Save.Egg.Endings.Count, EggEndings.Count, () => kit.Save.Egg.Endings.Count == EggEndings.Count, () => _eggs.Planet(_time, _radius)),
                 new Level(Place.Flight, "Nosedive", "Someone should be flying this thing.", -_side, () => kit.Save.Flight.Endings.Count, FlightEndings.Count, () => kit.Save.Flight.Has(FlightEnding.SmoothLanding), () => _plane.Planet(_time, _radius)),
+                new Level(Place.Bottle, "Bottled Up", "The snail wants to go to the moon.", _side, () => kit.Save.Bottle.Endings.Count, BottleEndings.Count, () => kit.Save.Bottle.Has(BottleEnding.OneSmallSlime), () => _bottle.Planet(_time, _radius)),
             ];
         }
 
@@ -176,6 +178,7 @@ namespace GameProject {
         private readonly IslandSprites _sea;
         private readonly EggSprites _eggs;
         private readonly FlightSprites _plane;
+        private readonly BottleSprites _bottle;
         private readonly Level[] _levels;
         private readonly Vector3[] _stars = new Vector3[130];
 
