@@ -42,10 +42,10 @@ namespace GameProject {
             _sun.Go(138f, 930f - 26f * s.Time);
             _key.Go(KeyX, Bed);
             _can.Go(PaintX, -26f);
-            _arc.Target = s.IsOut ? 1f : 0f;
+            _arc.Target = s.IsOut && _end != RainbowEnding.LightsOut ? 1f : 0f;
             _paint.Target = s.PaintIsGone ? 1f : 0f;
             _night.Target = 0f;
-            for (int i = 0; i < _seen.Length; i++) _seen[i].Target = s.Light == (Hue)i && i > 0 ? 0f : 1f;
+            for (int i = 0; i < _seen.Length; i++) _seen[i].Target = s.Light == (Hue)i && i > 0 && _end != RainbowEnding.LightsOut ? 0f : 1f;
             _hasHat = true;
 
             switch (_end) {
@@ -89,6 +89,7 @@ namespace GameProject {
         }
 
         protected override void Trail(float dt) {
+            if (_night.Moving) _skyIsOld = true;
             _flash = MathF.Max(0f, _flash - dt * 2.5f);
             if (_end == RainbowEnding.PotOfGold) for (int i = 0; i < Times(14f, dt); i++) _particles.Add(Spot(PotX + Particles.Range(-30f, 30f), Path + 130f), new Vector2(Particles.Range(-330f, 130f), Particles.Range(-800f, -460f)), 1.7f, 12f, i % 2 == 0 ? RainbowSprites.Yellow : Palette.Hex(0xFFE99A), 900f);
             if (_mood == RainbowSprites.Mood.Sooty) for (int i = 0; i < Times(6f, dt); i++) _particles.Add(_man.At(_floor) + new Vector2(Particles.Range(-20f, 20f), -150f), new Vector2(0f, -90f), 1.4f, 11f, new Color(Palette.Hex(0x4A3A56), 0.6f), 0f, 0f, 14f);

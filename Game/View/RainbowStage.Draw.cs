@@ -9,6 +9,7 @@ namespace GameProject {
             _pen.Sb.Begin(view);
             _pen.Alpha = 1f;
             _pen.F = new Frame(new Vector2(0f, _floor));
+            _pen.Light = Gloom;
             _pen.Box(0, 2000, 9000, 4200, Palette.Hex(0xB9A3DB));
             _pen.Oval(540, 420, 1300, 720, Palette.Hex(0xCBB3E0));
             _pen.Oval(540, 320, 950, 480, Palette.Hex(0xE3C3DF));
@@ -30,31 +31,35 @@ namespace GameProject {
                 _pen.Circle(x, Path - 40, 5, deep);
                 _pen.Circle(x + 60, Path - 62, 7, deep);
             }
+            _pen.Light = Color.White;
             _pen.Box(0, -566, 9000, 1000, Palette.Hex(0x35234A));
             _pen.Sb.End();
         }
 
         protected override void DrawScene() {
             bool ready = !_scripts.Any;
+            if (_night.Value > 0.01f) {
+                _pen.F = new Frame(Spot(540f, 660f + 200f * _night.Value), 0f, 1.5f * _night.Clamped);
+                _art.Moon();
+                _pen.F = new Frame(Spot(0f, 0f));
+                for (int i = 0; i < 22; i++) _pen.Circle(40 + i * 397 % 1010, 560 + i * 211 % 560, (3 + i % 3) * _night.Clamped, Palette.Cream);
+            }
             DrawBow(ready);
             DrawSun(ready);
             Vector2 cloud = Spot(CloudX + (_rains || IsHeld(_cloudGrip) ? MathF.Sin(_time * 30f) * 9f : MathF.Sin(_time * 0.7f) * 10f), CloudY + Poked(_arc));
+            _pen.Light = Gloom;
             _pen.F = new Frame(cloud + new Vector2(50f * MathF.Sin(_time * 14f) * Tug(Shine.Rain), 0f), 0f, 1.5f);
             Usable(ready && !_shown.IsOut, () => _art.Cloud(_rains ? 0.45f : 0.12f));
 
             DrawWay(ready);
-            if (_shown.Light != Hue.None) _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, _floor + 466f), new Color(RainbowSprites.ColorOf(_shown.Light), 0.17f));
+            _pen.Light = Color.White;
+            if (_shown.Light != Hue.None && _night.Value < 0.99f) _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, _floor + 466f), new Color(RainbowSprites.ColorOf(_shown.Light), 0.17f * (1f - _night.Clamped)));
             DrawTools(ready);
-            if (_night.Value > 0.01f) {
-                _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, _floor + 466f), new Color(Palette.Hex(0x120C2E), 0.66f * _night.Clamped));
-                _pen.F = new Frame(Spot(300f, 560f + 340f * _night.Value), 0f, 1.3f);
-                _pen.Alpha = _night.Clamped;
-                _art.Moon();
-                _pen.Alpha = 1f;
-            }
             if (_flash > 0f) _pen.Sb.FillRectangle(new Vector2(-4000f, -400f), new Vector2(9000f, 6000f), new Color(Palette.Cream, 0.7f * _flash));
         }
 
+        /// <summary>White during the day, and darker once the sun is gone.</summary>
+        private Color Gloom => Color.Lerp(Color.White, Palette.Hex(0x5E5AA8), _night.Clamped);
         private float Seen(Hue hue) => Math.Clamp(_seen[(int)hue].Value, 0f, 1f);
         /// <summary>Draws it as much as the light lets it be there.</summary>
         private void Lit(Hue hue, Action draw) {
@@ -99,9 +104,9 @@ namespace GameProject {
                 _art.Sun(_time, 0f, _night.Value);
             }
             Hue light = _shown.Light;
-            if (light != Hue.None && !(_glassFlies && _tint == light)) {
+            if (light != Hue.None && _night.Value < 0.97f && !(_glassFlies && _tint == light)) {
                 Vector2 pull = PullOf(_sunGrip);
-                _pen.F = new Frame(_sun.At(_floor) + pull * 0.6f + new Vector2(34f * Tug(Shine.Clear), 0f), 0f, 1.42f);
+                _pen.F = new Frame(_sun.At(_floor) + pull * 0.6f + new Vector2(34f * Tug(Shine.Clear), 0f), 0f, 1.42f * (1f - _night.Clamped));
                 _pen.Circle(0, 0, 150 + 5 * MathF.Sin(_time * 3f), new Color(RainbowSprites.ColorOf(light), 0.22f));
                 Color color = RainbowSprites.ColorOf(light);
                 Usable(ready, () => _set.Glass(new Color(color, 0.66f)));
@@ -126,13 +131,16 @@ namespace GameProject {
             _pen.F = new Frame(Spot(GateX + (_end == null ? Poked(_paint, 5f) : 0f), Path - 6f));
             Lit(gate, () => _set.Gate(_paint.Clamped));
 
+            _pen.Light = Color.White;
             _pen.F = new Frame(Spot(DragonX, Path + Poked(_set)), 0f, 1.06f);
             bool cross = _isCross || _end is RainbowEnding.WellDone or RainbowEnding.FiredUp;
             float dye = _end == RainbowEnding.FiredUp ? 1f : _scripts.Any ? _dye : _dye = 0f;
             Lit(Hue.Red, () => _set.Dragon(_time, cross ? 1f : 0f, dye));
 
+            _pen.Light = Gloom;
             _pen.F = new Frame(Spot(TrollX + 78f, Path));
             _set.Toll();
+            _pen.Light = Color.White;
             _pen.F = new Frame(Spot(TrollX, Path + Poked(_night)), 0f, 1.04f);
             Lit(Hue.Yellow, () => _set.Troll(_time, _end == RainbowEnding.TollRoad, _end == RainbowEnding.TollRoad ? 1f : 0f));
             _pen.F = new Frame(Spot(PotX, Path + Poked(_can, 10f)), 0f, 0.98f);
@@ -161,6 +169,7 @@ namespace GameProject {
             _pen.Eye(12, 3, 4);
         }
         private void DrawRiver() => Lit(Hue.Blue, () => {
+            _pen.Light = Gloom;
             _pen.F = new Frame(Spot(RiverX, 0f));
             float alpha = _pen.Alpha;
             _pen.Alpha = alpha * 0.7f;
@@ -168,6 +177,7 @@ namespace GameProject {
             _pen.Alpha = alpha;
             for (int i = 0; i < 4; i++) _pen.Circle(-63 + i * 42, Path - 24 + MathF.Sin(_time * 2.4f + i * 1.4f) * 5f, 22, RainbowSprites.Blue);
             for (int i = 0; i < 2; i++) _pen.Line(-46 + i * 54 + MathF.Sin(_time + i) * 8f, Path - 42 - i * 20, -20 + i * 54 + MathF.Sin(_time + i) * 8f, Path - 42 - i * 20, 3.5f, Palette.WaterLight);
+            _pen.Light = Color.White;
         });
         private void DrawKey(bool ready) {
             if (_shown.HasKey && !_scripts.Any) return;

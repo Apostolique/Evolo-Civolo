@@ -20,6 +20,8 @@ namespace GameProject {
             if (next.End == RainbowEnding.LightsOut) {
                 _sun.Go(138f, 420f);
                 _night.Target = 1f;
+                _arc.Target = 0f;
+                foreach (Soft seen in _seen) seen.Target = 1f;
                 _sounds.Lost();
                 yield return 0.9f;
                 _end = next.End;
