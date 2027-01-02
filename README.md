@@ -14,34 +14,6 @@ Everything you do makes the planet a bit older, so whatever is already there gro
 
 You're haunting a house and you want everyone out before sunrise. Every move is an hour. Between moves, the people and the cat do things by themselves. Grandpa shuts the door when it's open, and the cat goes back to its cheese. There are 10 ways for the night to end.
 
-### Out of the Box
-
-A tiny man is stuck in a parcel, and a big cat sleeps on the lid. The parcel is empty, so nothing in it can help him. There are 12 ways for it to end.
-
-### Out of Season
-
-A calendar page has a picture of the same garden for each season, and things can be carried from one picture to another. The snowman in the winter one has never seen the summer. There are 15 ways for the year to end.
-
-### In a Jam
-
-A bus is too tall for the bridge it has to go under. There's an elephant behind it, a jar of peanut butter on the side of the road, and a driver who takes good care of his tires. There are 11 ways for the trip to end.
-
-### Lost in the Maize
-
-Someone is lost in a corn maze, and it doesn't have a way out. A sheep, a farmer and a few tools are around it. There are 13 ways for the day to end.
-
-### Say Cheese
-
-It's time for the family photo, and everyone has to look good at the same time. Grandpa falls asleep, the baby cries, the kid sticks a tongue out, and the dog has somewhere to be. There are 11 ways for the picture to turn out.
-
-### Shady Business
-
-A mouse wants the cheese behind a cat. It has a lamp, a stool, and a few things that look like something else on the wall. There are 14 ways for the night to end.
-
-### Tooth or Dare
-
-The tooth fairy is here for a tooth, and there's a sleeping head on it. He dreams about whatever happens around his bed. There are 12 ways for the night to end.
-
 ### High Tide
 
 Someone is stuck on a small island and the water comes up with every move. It brings things in and it lifts the raft, but it also brings a shark. The crab, the castaway and the shark all want something, and what you give them can only be used once. There are 12 ways to leave the island, or not.
